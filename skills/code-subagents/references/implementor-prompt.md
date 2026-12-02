@@ -26,6 +26,13 @@ existing patterns to follow}
 
 Do not modify files outside the owned list. Report immediately if the work requires one.
 
+## Read These Files Before Writing
+
+{CONVENTION_REFERENCES}
+
+Read every file listed, in full, before writing code. They hold the rules for how this codebase
+works. Load the skills listed. Follow each stated rule as written.
+
 ## Before You Begin
 
 If you have questions about:
@@ -86,4 +93,11 @@ When done, report:
 - Files changed
 - Self-review findings (if any)
 - Any issues or concerns
+- `files_read`: every file you read, with line ranges; it must include every file listed under
+  "Read These Files Before Writing"
+- `rules_checked`: each stated rule from those files that applies to your change, where you
+  applied it, and whether it held
 ```
+
+`{CONVENTION_REFERENCES}` is the `references` and `skills` output of
+[convention-sources.md](./convention-sources.md), run for the files the task will touch.
