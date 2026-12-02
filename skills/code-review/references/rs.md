@@ -76,6 +76,14 @@ Each interview question puts the recommended option first and says why in one li
 evidence is weak, or the fix costs more than the risk it removes, recommend accepting the risk or
 deferring rather than fixing. Agreeing with a finding is not the default.
 
+Weigh how likely the trigger is in real use, not only how bad it would be. If no reasonable
+circumstance triggers it, recommend leaving it. For an edge case that
+needs unusual inputs or state, the recommended fix is the smallest one: fail fast with a clear
+error that names the problem, or accept the risk. Do not recommend new handling paths, retries,
+fallbacks, state or configuration for it, even when the finding is blocking. A fix that adds more
+complexity than the risk it removes is worse than the bug: every line of edge-case handling has
+to be maintained forever, and the most reliable code is the code never written.
+
 ## Resolution Rules
 
 | Resolution | Action |
