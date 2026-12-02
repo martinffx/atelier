@@ -2,7 +2,7 @@
 
 Use this template after all tasks in an implementation batch report completion. Review the
 captured task patches, not a commit range. Select the agent explicitly (see Delegation in
-`atelier-orchestrator`); the work is a read-only critical review.
+`atelier-orchestrator`); the work is routine read-only analysis against the settled design.
 
 ## Template
 

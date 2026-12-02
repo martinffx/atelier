@@ -73,7 +73,7 @@ Select the agent explicitly for every dispatch (see Delegation in `atelier-orche
 implementers the design excerpt so they make no design decisions. Implementers of settled
 designs, mechanical or not, are Keymaker; design-sensitive implementation may use the harness's
 general agent, the one permitted exception to selecting from Atelier's agents. The batch reviewer
-is a read-only critical review.
+is routine read-only analysis against the settled design.
 
 A subagent starts with no skills loaded, and the main agent cannot load them for it. "Load the
 relevant skills" is self-judged and unchecked, so do not rely on it. See Convention Sources.

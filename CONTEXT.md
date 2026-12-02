@@ -104,7 +104,7 @@ _Avoid_: persona, role, assistant
 
 **Agent Selection**
 
-The main agent explicitly selects the agent for each delegated step by matching the work to the agents' descriptions (see Delegation in `atelier-orchestrator`). Skills describe the kind of work and do not name agents.
+The main agent explicitly selects the agent for each delegated step by matching the work and its stakes to the agents' descriptions (see Delegation in `atelier-orchestrator`). Skills describe the kind of work (recon, routine analysis, high-stakes analysis, implementation) and do not name agents. Agents differ only by model tier, access (read-only or write) and standing contract; anything more specific belongs in the skill's prompt.
 
 _Avoid_: routing, dispatch table, agent assignment
 

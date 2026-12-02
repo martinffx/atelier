@@ -133,7 +133,9 @@ Delegate implementation too. Once the design is settled, implementation batches 
 only for trivial or mechanical changes and debugging loops.
 
 Every subagent launch must explicitly select an agent. Match the work to the descriptions of
-Atelier's agents (Sentinel, Oracle, Architect, Keymaker) and choose one. Never launch without a
+Atelier's agents (Sentinel, Oracle, Architect, Keymaker) and choose one. Match the stakes as well
+as the kind: routine analysis goes to the cheaper analyst, and high-stakes analysis to the
+stronger one. Never launch without a
 selection or rely on the harness default. Exception: design-sensitive implementation may use the
 harness's general agent. If Atelier's agents are not installed, explicitly choose the closest
 available agent by description and state the choice in the output.

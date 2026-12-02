@@ -98,7 +98,8 @@ Dispatch all of these concurrently:
 
 - one slice Reviewer per slice, using the slice Reviewer template in
   [roles/reviewer.md](./roles/reviewer.md); a `high_risk` slice gets a second Reviewer with its
-  files in reverse order
+  files in reverse order. Both Reviewers of a `high_risk` slice are high-stakes analysis; other
+  slices are routine (see Agent Selection in [SKILL.md](../SKILL.md))
 - **Conventions**, once over the whole diff, with `convention_sources`
 - **Simplicity**, once over the whole diff
 
@@ -168,7 +169,7 @@ Repeat this step on the output of Step 7.
 ## Step 7: Verification
 
 Fill [roles/verifier.md](./roles/verifier.md) with every finding (not praise) and dispatch one
-Verifier; split per slice only when the batch is large. Pass each finding's `location`, `issue`,
+Verifier as high-stakes analysis; split per slice only when the batch is large. Pass each finding's `location`, `issue`,
 `failure_scenario`, `suggestion` and verified `evidence`, the diff and the recorded decisions.
 Do not pass `originals`, `raised_by` or any Reviewer reasoning. For a Conventions finding, pass
 the quoted rule text from its evidence. If there are no findings other than praise, skip this

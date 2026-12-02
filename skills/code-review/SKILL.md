@@ -45,10 +45,11 @@ Dispatch each step as a subagent and select the agent explicitly (see Delegation
 |------|--------------|
 | Triage | Read-only recon: changed-file analysis, slicing, risk-focus and check selection |
 | Scout | Read-only recon: pointers to definitions, callers, tests and analogous code; runs check hints once |
-| Review (slice Reviewers) | Critical analysis: procedure-driven failure hunting |
-| Conventions | Critical analysis: rule, skill and pattern compliance |
-| Simplicity | Critical analysis: necessity and deletion |
-| Verification | Critical analysis: reachability and evidence checks |
+| Review, `high_risk` slice | High-stakes analysis: procedure-driven failure hunting |
+| Review, other slices | Routine analysis: procedure-driven failure hunting |
+| Conventions | Routine analysis: rule, skill and pattern compliance |
+| Simplicity | Routine analysis: necessity and deletion |
+| Verification | High-stakes analysis: verifying other agents' findings for reachability and evidence |
 
 Reviewer, Conventions, Simplicity and Verifier are prompt personas, not agent types.
 
