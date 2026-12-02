@@ -120,6 +120,11 @@ None publishes results for a multi-round debate.
 | Kind × blocking classification | Conventional Comments; Anthropic review |
 | No self-scored confidence | Greptile |
 | Audit: working-tree snapshot, activity logs, re-run decisive checks | Refute-or-Promote |
+| Scout builds a shared Context Pack; exploration delegated | Usage data, see note below |
+
+### Cost note
+
+Usage data from one Claude Code user (2026-10-22 to 12-01): subagents used about 2.26B tokens, roughly 96% of them cache reads. Critics were 43% of subagent tokens (median about 3.3M cached tokens per run), the Author about 2.3M per run. The cost is long exploration re-reading a growing context, and N Critics repeating the same searches and checks. The Scout does that once, cheaply. It only locates code: every `code` quote is still verified against the range the citing turn read itself. A first replay of three past reviews (2026-12-02) found no Critic saving: the Scout ran cheaply, but only 1 of 16 Critics delegated exploration, so Critic tokens were flat. Author tokens fell 8–47%. Critics broke no write rules, against 2–3 violations per original review. Recall could not be judged, because Triage picked different personas each run. A controlled comparison (old skill, new skill, mandatory delegation; fixed personas) is pending.
 
 ## Open questions
 

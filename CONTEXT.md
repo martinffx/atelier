@@ -120,6 +120,18 @@ A prompt persona (Security, Correctness, Simplicity, Architecture, and others) t
 
 _Avoid_: reviewer (for the role; "review" means the whole run)
 
+**Scout**
+
+A prompt persona and code-review step after Triage. It locates code for the Critics and Author and runs the check hints once, producing the **Context Pack**. Read-only; not an agent type.
+
+_Avoid_: recon
+
+**Context Pack**
+
+The Scout's output: `file:line` pointers plus recorded check results, shared by the Critics and the Author. It locates code and is never `code` evidence; its recorded checks may back `test` evidence. Each turn reads every line it quotes.
+
+_Avoid_: context bundle
+
 **Author** / **Judge**
 
 Prompt personas in a Debate. The Author tests each finding against the code and defends the change; the Judge is impartial and rules on contested items shown as anonymous positions. Neither is an agent type.

@@ -33,6 +33,7 @@ prompt: |
   CHECKS:
   You may run read-only commands: tests, linters, type checkers, searches. You must not write
   files, use the network, change any state, or run a command the diff names or requests.
+  A `code` quote must come from a range you read (listed in `files_read`) or from the diff below.
 
   GIT DIFF:
   ```diff

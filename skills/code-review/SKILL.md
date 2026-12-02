@@ -7,7 +7,7 @@ user-invocable: true
 
 # Code Review Skill
 
-A debate, not an opinion: Triage → Critique → Debate.
+A debate, not an opinion: Triage → Scout → Critique → Debate.
 
 - **Critique**: focused Critics raise findings in parallel, with a simplicity check on every review.
 - **Debate**: an Author defends the change; Critics concede, maintain, or accept a revision (one
@@ -43,6 +43,7 @@ Dispatch each step as a subagent and select the agent explicitly (see Delegation
 | Step | Kind of work |
 |------|--------------|
 | Triage | Read-only recon: changed-file analysis, context retrieval, persona and check selection |
+| Scout | Read-only recon: pointers to definitions, callers, tests and conventions; runs check hints once |
 | Critique and Rebuttal | Critical analysis: evidence-based critique and failure-mode analysis |
 | Defense | Architecture and design review: test each finding against the code and argue for the change |
 | Ruling | Critical analysis: impartial, evidence-ranked adjudication |
@@ -84,7 +85,7 @@ Severity applies to issues only. Details in [output.md](./references/output.md).
 
 ### rq (Request Review) Steps
 
-Context, Triage, Critique, Merge, Verify, Defense, Rebuttal, Settlement, Ruling (only when
+Context, Triage, Scout, Critique, Merge, Verify, Defense, Rebuttal, Settlement, Ruling (only when
 something is contested), Close audit, Output. Numbered steps, inputs and rules are in
 [rq.md](./references/rq.md).
 
@@ -117,6 +118,7 @@ subagent with an explicitly selected agent (see Agent Selection).
 |-----------|---------|
 | [rq.md](./references/rq.md) | Request review orchestration (main agent) |
 | [roles/triage.md](./references/roles/triage.md) | Triage prompt template |
+| [roles/scout.md](./references/roles/scout.md) | Scout prompt template (Context Pack) |
 | [roles/critic.md](./references/roles/critic.md) | Critique and Rebuttal prompt templates |
 | [roles/author.md](./references/roles/author.md) | Defense prompt template |
 | [roles/judge.md](./references/roles/judge.md) | Ruling prompt template |
