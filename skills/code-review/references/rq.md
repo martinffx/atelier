@@ -187,6 +187,7 @@ Apply each verdict:
 | suggestion, nitpick | keep | active (a nitpick stays non-blocking) |
 | suggestion, nitpick | drop | dropped |
 | question | answer | answered; listed under Answered questions |
+| question | defect | becomes an issue, active, with the `revised` fields; the trigger path in `reason` is its failure scenario |
 | question | pass | stays open; listed as an unanswered, non-blocking follow-up |
 | any | honored | honored decision; listed under Honored Decisions |
 | any | reopened | stays active; says why |
@@ -194,7 +195,7 @@ Apply each verdict:
 The reachability verdicts apply to behavior issues only; a Conventions finding gets `holds` or
 `drop`. `revised` fields apply to the finding; the Verifier may lower `severity` or `blocking` on
 a `confirmed` or `reachable` issue when part of its failure scenario is unreachable, with
-evidence. A drop, `unreachable` or `implausible` verdict whose
+evidence. A drop, `unreachable`, `implausible` or `defect` verdict whose
 evidence all fails Step 6 leaves the finding as raised. A Conventions finding backed by a
 reference search that the Verifier drops is restored by the Close audit if the search does not
 reproduce. A finding with no verdict, or with an off-script verdict, stays as raised.

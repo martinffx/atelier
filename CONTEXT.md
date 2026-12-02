@@ -140,7 +140,7 @@ _Avoid_: rules, config
 
 **Verifier**
 
-A prompt persona that filters findings after Merge. It never argues for the change. Behaviour issues get a reachability verdict (`confirmed`, `reachable`, `implausible`, `unreachable`); the burden is on the finding, so one with no trigger path is dropped. Conventions findings get `holds` (the quoted rule applies and is broken) or `drop`. Other kinds are kept or dropped with evidence. Not an agent type.
+A prompt persona that filters findings after Merge. It never argues for the change. Behaviour issues get a reachability verdict (`confirmed`, `reachable`, `implausible`, `unreachable`); the burden is on the finding, so one with no trigger path is dropped. Conventions findings get `holds` (the quoted rule applies and is broken) or `drop`. A question whose answer shows a defect with a trigger path becomes an issue (`defect`). Other kinds are kept or dropped with evidence. Not an agent type.
 
 _Avoid_: author, judge, defender
 

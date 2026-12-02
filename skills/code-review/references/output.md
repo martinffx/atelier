@@ -13,7 +13,7 @@
 - Findings: N blocking, N non-blocking (N issue, N suggestion, N nitpick)
 - Issues by severity: N Critical, N High, N Medium, N Low
 - Pre-existing: N | Introduced: N
-- Verified: N (confirmed N, reachable N, implausible N, holds N, kept N, revised N, dropped N)
+- Verified: N (confirmed N, reachable N, implausible N, holds N, defect N, kept N, revised N, dropped N)
 - Honored decisions: N
 
 ## Unnecessary scope
@@ -43,7 +43,7 @@
 - **Pre-existing**: No
 - **Issue**: {What's wrong}
 - **Impact**: {Why this matters}
-- **Verification**: {confirmed | reachable | implausible | holds | kept | revised | dropped (why)}
+- **Verification**: {confirmed | reachable | implausible | holds | defect | kept | revised | dropped (why)}
 - **Reasoning**:
   <details>
   <summary>Extended reasoning</summary>
@@ -229,7 +229,7 @@ Implements OAuth login flow with token refresh. Generally well-structured with p
 - Findings: 1 blocking, 2 non-blocking (2 issue, 0 suggestion, 1 nitpick)
 - Issues by severity: 1 Critical, 1 High, 0 Medium, 0 Low
 - Pre-existing: 1 | Introduced: 2
-- Verified: 2 (confirmed 0, reachable 1, implausible 0, holds 0, kept 0, revised 0, dropped 1)
+- Verified: 2 (confirmed 0, reachable 1, implausible 0, holds 0, defect 0, kept 0, revised 0, dropped 1)
 - Honored decisions: 0
 
 ## Unnecessary scope

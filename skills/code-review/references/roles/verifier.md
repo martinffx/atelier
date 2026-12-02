@@ -61,7 +61,10 @@ prompt: |
       `reachable`), you may lower `severity` or `blocking` in `revised`, citing the evidence.
   - suggestion, nitpick: `keep` | `drop`, with evidence. You may `revise` severity or blocking.
     You may run read-only tests.
-  - question: `answer` it from the code, with evidence, or `pass` it to the human.
+  - question: `answer` it from the code, with evidence, or `pass` it to the human. When the
+    answer shows a defect, return `defect` instead: `reason` states the trigger and its cited
+    path from a real entry point, as an issue would, and `revised` sets `severity`, `blocking`
+    and `suggestion`. Without a trigger path it stays an `answer`.
   - Any finding that matches a `review-decision:` comment: `honored` (the rationale still
     applies; cite it) or `reopened` (its assumptions fail or its condition is met; say why).
 
@@ -86,7 +89,7 @@ prompt: |
     "verdicts": [
       {
         "id": "finding id",
-        "verdict": "confirmed|reachable|implausible|unreachable|holds|keep|drop|answer|pass|honored|reopened",
+        "verdict": "confirmed|reachable|implausible|unreachable|holds|keep|drop|answer|defect|pass|honored|reopened",
         "reason": "why",
         "evidence": [{"kind": "code|test|skill|sdd|decision", "ref": "...", "quote": "..."}],
         "revised": {"blocking": null, "severity": null, "suggestion": null, "mechanical": null,
