@@ -32,7 +32,11 @@ prompt: |
        one `prose` slice
   5. For each slice set:
      - `kind`: `code`, or `prose` when every file in the slice is documentation or skill text
-     - `risk_focus`: the catalog lines that fit what the slice contains; empty when none do
+     - `risk_focus`: the catalog lines that fit what the slice contains; empty when none do.
+       Include `contract/architecture` when the slice adds state, handlers or a responsibility
+       to a god module (see God modules in `oracle-codebase-design`): over the size target,
+       single-caller state, disjoint groups of fields or handlers, edits for many unrelated
+       features, or a recorded exception
      - `high_risk`: true only when the slice touches authentication or permissions, money, data
        migrations or persistence schemas, concurrency, or public API contracts
   6. Name skills to look for, by detected language and framework. These are best-effort:
