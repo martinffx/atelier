@@ -18,7 +18,7 @@ describe('codex adapter', () => {
     const section = codexAdapter.defaultSection();
     expect(section.provider).toBe('openai');
     expect(section.default_model).toBe('gpt-6.2-sol');
-    expect(section.agents.map(a => a.model)).toEqual(['gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-astra', 'gpt-6.2-sol']);
+    expect(section.agents.map(a => a.model)).toEqual(['gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.2-sol']);
   });
 
   it('modelsForProvider returns openai models', () => {

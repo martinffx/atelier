@@ -23,7 +23,7 @@ describe('claude adapter', () => {
     expect(section.default_model).toBe('opus');
     expect(section.build_thinking).toBe('medium');
     expect('plan_thinking' in section).toBe(false);
-    expect(section.agents.map(a => a.model)).toEqual(['haiku', 'opus', 'opus', 'sonnet']);
+    expect(section.agents.map(a => a.model)).toEqual(['haiku', 'opus', 'sonnet', 'sonnet']);
   });
 
   it('modelsForProvider returns anthropic models', () => {

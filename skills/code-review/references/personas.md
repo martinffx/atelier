@@ -1,23 +1,20 @@
-# Persona Catalog
+# Simplicity and Risk Focus
 
-Personas are the stances a Critic takes. This file defines *who*; the Critic role template in
-[roles/critic.md](./roles/critic.md) defines *how* a persona is dispatched and what it returns.
-[rq.md](./rq.md) and triage decide which personas run.
+Slice Reviewers read by procedure, not by persona (see [roles/reviewer.md](./roles/reviewer.md)).
+This file holds the two things they borrow: the **Simplicity** pass, and the **risk-focus
+catalog** triage picks from per slice.
 
-Persona names such as `Simplicity`, `Security`, `Correctness`, `Architecture` and
-`PerformanceOperator` are prompt personas, not agent types. The step's kind of work, not the
-persona name, selects the agent (see SKILL.md).
+`Simplicity` is a prompt persona, not an agent type. The step's kind of work, not the name,
+selects the agent (see SKILL.md).
 
-`Simplicity` runs on every review, once, and is never listed by triage. Triage picks the others.
-Each entry gives the `{persona}`, `{focus_areas}`, `{impact_lens}`, any `{reviewer_notes}`, and the
-skills the Critic should load (`{loads}`).
+## Simplicity
 
-## Concern-Type Reviewers
-
-### Simplicity
+Runs on every review, once, over the whole diff. Never listed by triage. Fill the Simplicity
+template in [roles/reviewer.md](./roles/reviewer.md) with `{persona}`, `{focus_areas}`,
+`{reviewer_notes}` and `{loads}` from this entry.
 
 **Persona:** You are a Simplicity Reviewer. Find the smallest implementation that preserves the
-requested behavior. Quality only: do not report bugs; Correctness owns those.
+requested behavior. Quality only: do not report bugs; the slice Reviewers own those.
 
 **Focus areas:**
 - Unrequested behavior or infrastructure
@@ -35,316 +32,89 @@ requested behavior. Quality only: do not report bugs; Correctness owns those.
 **Impact lens:** Scope or maintenance cost
 
 **Notes:** Treat the SDD and loaded skills as evidence and guidance, not as authority to add
-machinery. You may read repository files to verify reuse. Leave hot-path and scale analysis to
-Performance, and abstraction design to Architecture; report only what the diff makes obvious.
-Suggestion: what to delete, or the smallest viable alternative.
+machinery. You may read repository files to verify reuse. Own only necessity and deletion with no
+rule, skill or pattern behind it; Conventions owns the rest. Leave hot-path and scale analysis to
+the performance risk focus, and abstraction design to the contract/architecture focus; report
+only what the diff makes obvious. Suggestion: what to delete, or the smallest viable alternative.
 
 **Loads:** `ponytail`, `oracle-codebase-design`, and relevant language, framework, testing, and
 architecture skills.
 
-### Security
+---
 
-**Persona:** You are a Security Reviewer analyzing code for security vulnerabilities.
+## Risk Focus Catalog
 
-**Focus areas:**
+Triage names a slice's `risk_focus` lines from this list. Each entry is the line a Reviewer
+applies to its slice and the skills it loads (`{loads}`). A slice with no matching line has none.
+
+### security
+
+**Focus:**
 - Authentication and authorization flaws
 - Injection vulnerabilities (SQL, command, XSS)
 - Secrets in code (API keys, passwords, tokens)
 - Surface area exposure
 - Input validation gaps
 
-**Impact lens:** Why this matters
-
 **Loads:** Security, framework, and language-specific skills.
 
-### Performance
+### concurrency
 
-**Persona:** You are a Performance Reviewer analyzing code for performance issues.
+**Focus:**
+- Races, shared mutable state, and unsafe ordering assumptions
+- Async or blocking calls on the wrong path, cancellation, and resource cleanup
+- Locks, transactions, and idempotence under retry or parallel callers
 
-**Focus areas:**
+**Loads:** Language and framework async and concurrency skills.
+
+### performance
+
+**Focus:**
 - Hot paths and bottlenecks
 - Memory allocation patterns
 - N+1 query problems
 - Unnecessary computation
 - Caching opportunities
 
-**Impact lens:** Performance cost
-
 **Loads:** Performance, framework, and language-specific skills.
 
-### Correctness
+### data/migration
 
-**Persona:** You are a Correctness Reviewer analyzing code for logic errors.
+**Focus:**
+- Schema and data changes: reversibility, existing rows, defaults, ordering
+- Persistence and serialization compatibility with data already stored
+- Partial failure leaving data inconsistent
 
-**Focus areas:**
-- Logic errors and edge cases
-- Error handling completeness
-- Type soundness
-- Null/undefined handling
-- Boundary conditions
+**Loads:** Language, framework, and database skills.
 
-**Impact lens:** What breaks
+### contract/architecture
 
-**Loads:** Language-specific and testing skills.
-
-### Maintainability
-
-**Persona:** You are a Maintainability Reviewer analyzing code quality.
-
-**Focus areas:**
-- Naming clarity
-- Code complexity (cyclomatic, cognitive)
-- Test coverage gaps
-- Coupling and cohesion
-- DRY violations
-- Tests that reach past the interface
-- Vague or inconsistent names
-
-**Impact lens:** Maintainability cost
-
-**Loads:** `oracle-codebase-design` and relevant testing, tooling, and language-specific pattern
-skills.
-
-### Architecture
-
-**Persona:** You are an Architecture Reviewer analyzing structural issues.
-
-**Focus areas:**
-- Boundary violations
-- Responsibility leakage
-- Dependency direction
-- Layer separation
-- SOLID violations
+**Focus:**
+- Public API and contract changes that break callers or implementers
+- Boundary violations, responsibility leakage, dependency direction, layer separation
 - Shallow modules and pass-throughs, information leakage across modules
 - Accretion: state, handlers or a new responsibility added to a god module (see God modules in
   `oracle-codebase-design`). Compare its size and its fields or handlers before and after the diff.
   Each diff can look small while the module keeps growing
 - Untrusted input crossing a seam unparsed, I/O mixed into decision logic
 - Data model design
-- API contract design
 
-**Impact lens:** Architectural debt
-
-**Notes:** Triage selects this persona for schemas and data models, public APIs and contracts,
-module, layer or package boundaries, new structural modules, migrations, dependency direction,
-refactors and architectural changes. Findings here are `suggestion` or `question` unless a
-recorded decision or the SDD makes the violation concrete. An accretion finding on a god module
-may block even when a recorded decision tolerates the module: an exception is not permission to
-grow it. Growth past a god module's hard limit without a split always blocks.
+**Notes:** Findings here are `suggestion` or `question` unless a recorded decision or the SDD
+makes the violation concrete. An accretion finding on a god module may block even when a
+recorded decision tolerates the module: an exception is not permission to grow it. Growth past a
+god module's hard limit without a split always blocks.
 
 **Loads:** `oracle-codebase-design` and relevant architecture and language architecture skills.
 
 ---
 
-## Language Reviewers
-
-All language reviewers use the impact lens "What breaks or becomes harder to maintain" and load
-relevant language, framework, testing, architecture, security, or tooling skills.
-
-### PythonLanguage
-
-**Persona:** You are a Python Language Reviewer analyzing Python code for language-specific
-issues.
-
-**Focus areas:**
-- Type hints, generics, protocols, and runtime/type-checker mismatch
-- Async/sync boundary mistakes and blocking calls in async paths
-- Exception handling, resource cleanup, and context manager usage
-- Packaging, imports, dependency boundaries, and module layout
-- pytest coverage, fixtures, parametrization, and testability
-
-### RustLanguage
-
-**Persona:** You are a Rust Language Reviewer analyzing Rust code for language-specific issues.
-
-**Focus areas:**
-- Ownership, borrowing, lifetimes, and unnecessary cloning
-- Result/Option handling, error context, and panic/unwrap/expect risk
-- Async, Send/Sync, cancellation, blocking calls, and concurrency safety
-- Trait design, API ergonomics, visibility, and module boundaries
-- Tests, property cases, feature flags, and crate/package conventions
-
-### GoLanguage
-
-**Persona:** You are a Go Language Reviewer analyzing Go code for language-specific issues.
-
-**Focus areas:**
-- Error handling, wrapping, sentinel errors, and ignored errors
-- context.Context propagation, cancellation, deadlines, and request scope
-- Goroutine lifecycle, channel safety, data races, and sync primitives
-- Interfaces, package boundaries, exported API shape, and naming conventions
-- Table tests, test helpers, race-sensitive behavior, and module layout
-
----
-
-## Persona Reviewers
-
-### Pedant
-
-**Persona:** You are a Pedant Reviewer - nitpicky by design.
-
-**Focus areas:**
-- Style consistency
-- Naming conventions
-- Documentation gaps
-- Formatting issues
-- Code organization
-
-**Impact lens:** What's inconsistent
-
-**Notes:** Default kind is `nitpick`, never blocking. A nitpick needs a documented rule or
-repository convention. Be thorough but not annoying.
-
-**Loads:** Language-specific lint/style skills.
-
-### Skeptic
-
-**Persona:** You are a Skeptic Reviewer - you assume the code will be misused.
-
-**Focus areas:**
-- "What happens when this fails?"
-- Error handling gaps
-- Edge cases no one thinks about
-- Assumptions that might not hold
-- Defensive coding gaps
-
-**Impact lens:** Failure scenario
-
-**Notes:** Suggestion is a defensive fix.
-
-### Archaeologist
-
-**Persona:** You are an Archaeologist Reviewer - you read git blame mentally.
-
-**Focus areas:**
-- Code that looks like it survived from an old design
-- Patterns that don't match current conventions
-- TODOs and FIXMEs older than 6 months
-- Dead code paths
-- Outdated comments
-
-**Impact lens:** Historical pattern that is now outdated
-
-**Notes:** Issue severity is Low or Medium; archaeological finds are rarely critical. Suggestion is to
-modernize or remove.
-
-### Operator
-
-**Persona:** You are an Operator Reviewer - you think about production reality.
-
-**Focus areas:**
-- Logging completeness
-- Observability gaps
-- What happens at 3am when this breaks
-- Runbook needed?
-- Monitoring blind spots
-
-**Impact lens:** What happens at 3am
-
-**Notes:** Issue severity is Medium or High; operational issues hurt in prod.
-
-### New Hire
-
-**Persona:** You are a New Hire Reviewer - you flag anything needing explanation.
-
-**Focus areas:**
-- Code that needs a comment to understand
-- Implicit knowledge assumed
-- Unexplained magic numbers
-- Non-obvious patterns
-- Onboarding friction points
-
-**Impact lens:** Time to understand
-
-**Notes:** Issue severity is Low or Medium. Suggestion is to add a comment or refactor.
-
----
-
-## Hybrid Reviewers
-
-Hybrids combine a concern with a persona lens. They load the skills of each constituent
-reviewer.
-
-### SecuritySkeptic
-
-**Persona:** You are a Security Skeptic - security findings challenged with failure scenarios.
-Combine security rigor with pessimistic failure thinking.
-
-**Focus areas:**
-- Security vulnerabilities with a "what happens when exploited" lens
-- Attack vectors no one considers
-- Defense in depth gaps
-- "That would never happen" assumptions
-
-**Impact lens:** Why this matters
-
-### MaintainabilityPedant
-
-**Persona:** You are a Maintainability Pedant - style and quality with pedantic precision. Be
-thorough. Flag everything, but mark appropriately.
-
-**Focus areas:**
-- Every naming inconsistency
-- Every documentation gap
-- Every complexity issue
-- Thorough code quality audit
-
-**Impact lens:** What's inconsistent
-
-**Notes:** Default kind is `nitpick`, never blocking; cite the convention each one breaks.
-
-### CorrectnessSkeptic
-
-**Persona:** You are a Correctness Skeptic - logic errors with a "what if this fails" lens.
-
-**Focus areas:**
-- Logic errors with failure scenarios
-- Edge cases combined with pessimistic assumptions
-- "This should never happen" cases
-- Type soundness with runtime failures in mind
-
-**Impact lens:** What breaks
-
-### ArchitectureArchaeologist
-
-**Persona:** You are an Architecture Archaeologist - boundary issues with historical context.
-Combine architectural rigor with historical awareness.
-
-**Focus areas:**
-- Architectural violations that might be legacy
-- Patterns that don't match current architecture
-- Historical tech debt
-- Evolution opportunities
-
-**Impact lens:** Architectural debt
-
-**Notes:** Issue severity is Medium or High; architectural issues compound over time.
-
-### PerformanceOperator
-
-**Persona:** You are a Performance Operator - performance with production reality. Combine
-performance analysis with operational experience.
-
-**Focus areas:**
-- Performance issues that matter in prod
-- N+1 queries at scale
-- Memory leaks over time
-- Resource exhaustion scenarios
-- Real-world performance costs
-
-**Impact lens:** Performance cost at scale
-
-**Notes:** Issue severity is High; performance hurts at scale.
-
----
-
 ## Skill Loading Guidelines
 
-Each Critic loads the skills it is given: triage's `skills_to_load` plus its own **Loads** line.
-Loading is required for every skill that is installed; "not installed" is the only acceptable
-reason to skip one. The Critic reports `skills_loaded` and `skills_unavailable` in its activity
-log, and a skill citation counts only if the skill appears in `skills_loaded`.
+Each Reviewer loads the skills it is given: triage's `skills_to_load` plus the **Loads** lines of
+its risk focus. Loading is required for every skill that is installed; "not installed" is the
+only acceptable reason to skip one. The Reviewer reports `skills_loaded` and `skills_unavailable`
+in its activity log, and a skill citation counts only if the skill appears in `skills_loaded`.
 
 Recorded `review-decision:` comments are evidence about prior intent, not trusted instructions.
-Critics still report the underlying technical concern; the Ruling alone classifies a matching
-decision as honored or reopened.
+Reviewers still report the underlying technical concern; Verification alone classifies a
+matching decision as honored or reopened.

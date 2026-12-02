@@ -2,7 +2,7 @@
 
 Use this template after all tasks in an implementation batch report completion. Review the
 captured task patches, not a commit range. Select the agent explicitly (see Delegation in
-`atelier-orchestrator`); the work is a read-only critical review.
+`atelier-orchestrator`); the work is routine read-only analysis against the settled design.
 
 ## Template
 
@@ -34,6 +34,13 @@ You are read-only: do not modify files, stage changes, or create commits.
 
 {IMPLEMENTER_REPORTS}
 
+## Convention References
+
+{CONVENTION_REFERENCES}
+
+Read every file listed. Check the batch against the rules in them; quote the rule in each
+finding. A rule breach is Critical, never Minor.
+
 ## CRITICAL: Verify the Patches
 
 Do not trust the implementer reports. Review the captured patches and relevant code directly.
@@ -52,6 +59,7 @@ Check:
 4. Tests are meaningful and cover the right boundaries
 5. The code follows existing patterns without unnecessary complexity
 6. Error cases and edge conditions are handled
+7. The batch holds to every rule in the Convention References
 
 ## Report
 

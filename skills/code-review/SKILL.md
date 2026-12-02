@@ -1,21 +1,22 @@
 ---
 name: code-review
-description: Multi-agent code review run as a debate. Critics raise findings in parallel, an Author defends the change, Critics concede or maintain, and a Judge rules on what stays contested. Findings are classified by kind and blocking, and handled durably when previously decided. Use `rq` to request a review of diffs (defaults to main branch), `rs` to respond to findings and record intentional non-fix decisions beside the relevant code. Triggers on "review this", "review my code", "code review", "check for bugs", "audit this", when examining PRs, pull requests, branches, or diffs. Always asks user before applying fixes or adding decision comments.
+description: Multi-agent code review by slice. Triage splits the diff into slices, a Reviewer per slice hunts reachable failures in parallel with Conventions and Simplicity passes, and one Verifier drops what cannot be shown. Findings are classified by kind and blocking, and handled durably when previously decided. Use `rq` to request a review of diffs (defaults to main branch), `rs` to respond to findings and record intentional non-fix decisions beside the relevant code. Triggers on "review this", "review my code", "code review", "check for bugs", "audit this", when examining PRs, pull requests, branches, or diffs. Always asks user before applying fixes or adding decision comments.
 argument-hint: "rq [branch] | rs"
 user-invocable: true
 ---
 
 # Code Review Skill
 
-A debate, not an opinion: Triage → Scout → Critique → Debate.
+Small slices, reachable failures, then a filter: Triage → Scout → Review → Verification.
 
-- **Critique**: focused Critics raise findings in parallel, with a simplicity check on every review.
-- **Debate**: an Author defends the change; Critics concede, maintain, or accept a revision (one
-  round); a Judge rules only on what is still contested.
+- **Review**: a Reviewer per slice reads by procedure and raises findings in parallel. Conventions
+  checks the rules and skills the repository points to; Simplicity checks necessity.
+- **Verification**: one Verifier filters what the Reviewers raised. A finding carries the burden
+  of proof: a reachable trigger, or it is dropped.
 - **Evidence** decides outcomes. Quotes are checked mechanically, executed checks outrank
   argument, and the main agent audits what each turn did.
 
-Rationale and prior work: [docs/research/multi-agent-debate.md](../../docs/research/multi-agent-debate.md).
+Rationale and prior work: [docs/research/structured-review.md](../../docs/research/structured-review.md).
 
 Uses explicit subagent dispatch patterns from [code-subagents](../code-subagents/SKILL.md).
 
@@ -42,18 +43,31 @@ Dispatch each step as a subagent and select the agent explicitly (see Delegation
 
 | Step | Kind of work |
 |------|--------------|
-| Triage | Read-only recon: changed-file analysis, context retrieval, persona and check selection |
-| Scout | Read-only recon: pointers to definitions, callers, tests and conventions; runs check hints once |
-| Critique and Rebuttal | Critical analysis: evidence-based critique and failure-mode analysis |
-| Defense | Architecture and design review: test each finding against the code and argue for the change |
-| Ruling | Critical analysis: impartial, evidence-ranked adjudication |
+| Triage | Read-only recon: changed-file analysis, slicing, risk-focus and check selection |
+| Scout | Read-only recon: pointers to definitions, callers, tests and analogous code; runs check hints once |
+| Review, `high_risk` slice | High-stakes analysis: procedure-driven failure hunting |
+| Review, other slices | Routine analysis: procedure-driven failure hunting |
+| Conventions | Routine analysis: rule, skill and pattern compliance |
+| Simplicity | Routine analysis: necessity and deletion |
+| Verification | High-stakes analysis: verifying other agents' findings for reachability and evidence |
 
-Critic, Author and Judge are prompt personas, not agent types. Persona names such as
-`Security`, `Correctness`, `Architecture` and `PerformanceOperator` are likewise prompt personas.
+Reviewer, Conventions, Simplicity and Verifier are prompt personas, not agent types.
 
-`Simplicity` is a mandatory persona on every review. It runs once, in parallel with the other
-Critics, and is never listed in triage's `personas`. Triage picks the rest; `Architecture` is one
-of its options.
+`Simplicity` and `Conventions` run once over the whole diff on every review and are never slices.
+Triage picks slices and their risk focus.
+
+## Fix Preference
+
+Reviewers, the Verifier and `rs` suggest fixes in this order, and stop at the first that works:
+
+1. Make the impossible state impossible: types, parse at the seam, or remove the path that
+   creates it.
+2. A simple, clear error message that names the problem.
+3. Leave it.
+
+Never suggest new handling paths, retries, fallbacks, state or configuration. The most reliable
+code is the code you don't write. A suggested fix that adds more code than the risk warrants is a
+Simplicity finding.
 
 ## Review Priority
 
@@ -73,20 +87,19 @@ review fix.
 
 Every finding has a **kind** and a **blocking** value.
 
-| Kind | Debate path |
-|------|-------------|
-| issue | Defense → Rebuttal → Ruling if still contested |
-| suggestion | Author adopts or declines; the Critic may escalate it to an issue with evidence |
-| question | Author answers; the Critic resolves it or escalates it |
-| nitpick | Author takes or leaves it; no rebuttal; never blocking |
+| Kind | Verification path |
+|------|-------------------|
+| issue | Reachability verdict: confirmed, reachable, implausible (non-blocking) or unreachable (dropped). A Conventions finding gets `holds` or `drop` instead |
+| suggestion | Verifier keeps or drops it with evidence; may revise severity or blocking |
+| question | Verifier answers it from the code, or passes it to the human |
+| nitpick | Verifier keeps or drops it; never blocking |
 | praise | Goes straight to Positive Findings |
 
 Severity applies to issues only. Details in [output.md](./references/output.md).
 
 ### rq (Request Review) Steps
 
-Context, Triage, Scout, Critique, Merge, Verify, Defense, Rebuttal, Settlement, Ruling (only when
-something is contested), Close audit, Output. Numbered steps, inputs and rules are in
+Context, Triage, Scout, Review, Merge, Verify, Verification, Close audit, Output. Numbered steps, inputs and rules are in
 [rq.md](./references/rq.md).
 
 ### rs (Respond to Review)
@@ -97,7 +110,7 @@ resolutions as tagged code comments — see [rs.md](./references/rs.md).
 ## Dispatch Patterns
 
 Follows [code-subagents](../code-subagents/SKILL.md) patterns:
-- **Parallel dispatch** for independent Critics and for Rebuttals
+- **Parallel dispatch** for independent Reviewers, Conventions and Simplicity
 - **Sequential dispatch** for dependent steps
 - **Fresh subagent per turn**: no context pollution; earlier turns arrive only as the inputs a
   role template asks for
@@ -109,7 +122,7 @@ Follows [code-subagents](../code-subagents/SKILL.md) patterns:
 
 ## Agent Dispatch
 
-Context, Merge, Verify, Settlement, Close audit and Output are inline; every other step is a
+Context, Merge, Verify, Close audit and Output are inline; every other step is a
 subagent with an explicitly selected agent (see Agent Selection).
 
 ## References
@@ -119,10 +132,10 @@ subagent with an explicitly selected agent (see Agent Selection).
 | [rq.md](./references/rq.md) | Request review orchestration (main agent) |
 | [roles/triage.md](./references/roles/triage.md) | Triage prompt template |
 | [roles/scout.md](./references/roles/scout.md) | Scout prompt template (Context Pack) |
-| [roles/critic.md](./references/roles/critic.md) | Critique and Rebuttal prompt templates |
-| [roles/author.md](./references/roles/author.md) | Defense prompt template |
-| [roles/judge.md](./references/roles/judge.md) | Ruling prompt template |
-| [personas.md](./references/personas.md) | Persona catalog (focus areas, impact lens, skills to load) |
+| [convention-sources.md](../code-subagents/references/convention-sources.md) | Convention Sources walk (shared with code-subagents) and per-harness user-level paths |
+| [roles/reviewer.md](./references/roles/reviewer.md) | Slice Reviewer, Conventions and Simplicity prompt templates, shared blocks |
+| [roles/verifier.md](./references/roles/verifier.md) | Verification prompt template |
+| [personas.md](./references/personas.md) | Simplicity pass and risk-focus catalog (focus lines, skills to load) |
 | [rs.md](./references/rs.md) | Respond to review workflow - interview mode |
 | [output.md](./references/output.md) | Output format specification |
 

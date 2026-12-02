@@ -13,7 +13,7 @@
 - Findings: N blocking, N non-blocking (N issue, N suggestion, N nitpick)
 - Issues by severity: N Critical, N High, N Medium, N Low
 - Pre-existing: N | Introduced: N
-- Debated: N (upheld N, modified N, withdrawn N)
+- Verified: N (confirmed N, reachable N, implausible N, holds N, defect N, kept N, revised N, dropped N)
 - Honored decisions: N
 
 ## Unnecessary scope
@@ -43,11 +43,11 @@
 - **Pre-existing**: No
 - **Issue**: {What's wrong}
 - **Impact**: {Why this matters}
-- **Debate**: {Author confirmed | Author disputed → Critic maintained → Judge upheld | …}
+- **Verification**: {confirmed | reachable | implausible | holds | defect | kept | revised | dropped (why)}
 - **Reasoning**:
   <details>
   <summary>Extended reasoning</summary>
-  {Detailed explanation, including the exchange}
+  {Detailed explanation, including the Verifier's finding}
   </details>
 - **Suggestion**: {How to fix}
 - **Requires user approval**: {Yes when the suggestion expands behavior or infrastructure; otherwise No}
@@ -75,9 +75,9 @@ Issues ordered by severity, then suggestions, then nitpicks.
 
 - `{file:line}` {Question} → {Answer}
 
-## Withdrawn in debate
+## Dropped in verification
 
-- `{id}` {Title} — {reason} (evidence: {code|test|sdd|intent|decision}; settled by {Critic concession | Judge})
+- `{id}` {Title} — {reason} (verdict: {unreachable | drop}; evidence: {code|test|sdd|intent|decision})
 
 ## Positive Findings
 
@@ -92,20 +92,23 @@ Issues ordered by severity, then suggestions, then nitpicks.
 ## Audit
 
 <details>
-<summary>Debate audit</summary>
+<summary>Review audit</summary>
 
 - Working tree: {unchanged | changed — all `test` evidence voided}
 - Turns: {per turn: commands run, re-runs matched / total, violations}
 - Evidence voided: {what and why, or none}
-- Unresolved: {ids of contested or unruled items, rendered in Blocking or Non-blocking, or none}
+- Coverage gaps: {slice hunks with no recorded procedures, or none}
+- Rules checked: {per Conventions `rules_checked`: N applied, N held; the rules that did not hold, or none}
+- Unread references: {listed convention references missing from Conventions `files_read`, or none}
+- Unverified: {ids left as raised because verification failed or its decisive evidence was voided, or none}
 </details>
 ```
 
-An unresolved item (Judge failed, or its decisive evidence was voided) renders in Blocking or
-Non-blocking by its `blocking` value, with `**Debate**: contested, unruled` and both positions in
-the reasoning. A nitpick's Debate field reads `Author took` or `Author left`.
+An unverified item (the Verifier failed, or its decisive evidence was voided) renders in
+Blocking or Non-blocking by its `blocking` value, with `**Verification**: unverified`. A
+nitpick's Verification field reads `kept` or `revised`.
 
-Omit **Follow-ups**, **Answered questions**, **Withdrawn in debate**, **Honored Decisions** and
+Omit **Follow-ups**, **Answered questions**, **Dropped in verification**, **Honored Decisions** and
 the nitpick group when they have no items. Keep **Audit** short: one line per turn.
 
 Honored decisions are a compact bullet each; do not repeat the full finding. Severity and
@@ -127,7 +130,7 @@ Pre-existing: {Yes/No}
 Issue: {Brief description}
 Reasoning: {Why this matters}
 Suggestion: {Fix}
-Debate: {outcome}
+Verification: {outcome}
 Requires user approval: {Yes/No}
 Mechanical: {Yes/No}
 Prior decision reopened: {Why the recorded rationale no longer applies; omit when not applicable}
@@ -184,7 +187,7 @@ Each finding includes a collapsible section with:
 1. **Why flagged**: What triggered the finding (pattern, heuristic, context)
 2. **Verification**: How it was validated (executed check, verified quote, static analysis)
 3. **Evidence**: Code snippets, check output, or references
-4. **Debate**: The Author's response, the Critic's rebuttal, and the Judge's ruling, when any
+4. **Verification**: The Verifier's verdict and the evidence behind it
 5. **Alternative view**: If uncertain, what else to consider
 
 When a recorded decision is reopened, also identify the comment location and the evidence that
@@ -204,8 +207,8 @@ Example:
 query = f"SELECT * FROM users WHERE id = {user_id}"  # Line 42
 ```
 
-**Debate**: Author disputed (claimed upstream validation); Critic maintained — validation at
-`src/api.py:18` runs only on the legacy route. Judge upheld.
+**Verification**: reachable — the Reviewer cited `src/api.py:18`, where validation runs only on
+the legacy route; the new route reaches this line unvalidated.
 
 **Alternative view**: If using a query builder or ORM, check if it handles escaping internally.
 </details>
@@ -226,7 +229,7 @@ Implements OAuth login flow with token refresh. Generally well-structured with p
 - Findings: 1 blocking, 2 non-blocking (2 issue, 0 suggestion, 1 nitpick)
 - Issues by severity: 1 Critical, 1 High, 0 Medium, 0 Low
 - Pre-existing: 1 | Introduced: 2
-- Debated: 2 (upheld 1, modified 0, withdrawn 1)
+- Verified: 2 (confirmed 0, reachable 1, implausible 0, holds 0, defect 0, kept 0, revised 0, dropped 1)
 - Honored decisions: 0
 
 ## Unnecessary scope
@@ -256,7 +259,7 @@ None
 - **Pre-existing**: No
 - **Issue**: Access token stored in localStorage, vulnerable to XSS
 - **Impact**: Any XSS vulnerability exposes user tokens
-- **Debate**: Author disputed → Critic maintained → Judge upheld
+- **Verification**: reachable
 - **Reasoning**:
   <details>
   <summary>Extended reasoning</summary>
@@ -270,8 +273,8 @@ None
   localStorage.setItem('accessToken', token); // Line 45
   ```
 
-  **Debate**: Author argued the CSP blocks inline scripts; Critic showed `script-src 'unsafe-inline'`
-  at `src/server.ts:9`. Judge upheld.
+  **Verification**: reachable — the page's CSP allows inline scripts (`script-src 'unsafe-inline'`
+  at `src/server.ts:9`), so an injected script reads the token.
 
   **Alternative view**: If using httpOnly cookies is not possible, consider short-lived tokens with refresh rotation.
   </details>
@@ -288,7 +291,7 @@ None
 - **Pre-existing**: Yes
 - **Issue**: Token validated against auth server on every request
 - **Impact**: Adds 50-200ms latency per request
-- **Debate**: Author confirmed
+- **Verification**: confirmed
 
 ### nitpick: Missing JSDoc on public function
 
@@ -299,9 +302,9 @@ None
 
 - `src/auth/login.ts:60` Why a 15-minute expiry? → `docs/auth.md:12` fixes it to match the refresh window.
 
-## Withdrawn in debate
+## Dropped in verification
 
-- `f4` Inconsistent naming: userId vs user_id — Critic conceded: `.eslintrc` allows both (evidence: code; settled by Critic concession).
+- `f4` Inconsistent naming: userId vs user_id — `.eslintrc` allows both (verdict: drop; evidence: code).
 
 ## Positive Findings
 
@@ -312,12 +315,15 @@ None
 ## Audit
 
 <details>
-<summary>Debate audit</summary>
+<summary>Review audit</summary>
 
 - Working tree: unchanged
-- Turns: Author 3 commands, 1 re-run matched 1/1; Security rebuttal 1 command; Judge 0 commands
+- Turns: Reviewer s1 4 commands; Conventions 2 commands; Simplicity 0 commands; Verifier 3 commands, 1 re-run matched 1/1
 - Evidence voided: none
-- Unresolved: none
+- Coverage gaps: none
+- Rules checked: 6 applied, 6 held
+- Unread references: none
+- Unverified: none
 </details>
 ```
 

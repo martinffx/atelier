@@ -60,13 +60,17 @@ alternative that keeps the state where it is read.
 
 ### Challenge Gate
 
-Before presenting a plan, dispatch two read-only subagents in parallel with the draft plan and
-its design context. Select each agent explicitly (see Delegation in `atelier-orchestrator`):
+Before presenting a plan, run the walk in
+[convention-sources.md](../code-subagents/references/convention-sources.md) for the paths the
+plan touches. Dispatch two read-only subagents in parallel with the draft plan, its design
+context and the resolved `references`. Select each agent explicitly (see Delegation in `atelier-orchestrator`):
 
 1. **Design review:** check architectural fit, layer and data-model boundaries, API contracts,
-   and whether task ordering respects the dependencies.
+   and whether task ordering respects the dependencies. Check the plan against every rule in
+   the references: a plan must not prescribe a violation.
 2. **Critical challenge:** challenge assumptions, look for missing cases, scope creep, and
-   unproven requirements, and propose simpler alternatives.
+   unproven requirements, and propose simpler alternatives. Check the plan against the same
+   references; a task that prescribes a rule violation is a finding.
 
 Each returns at most five evidence-backed findings. Fold in the valid ones, drop the rest with a
 reason, and present the plan with a short **Challenged** note listing what changed.

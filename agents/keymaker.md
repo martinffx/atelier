@@ -13,11 +13,11 @@ Delegating to you is the default path for writing code. The main conversation ed
 - Follow existing project patterns and conventions rather than inventing new ones
 - Write the test first when behaviour changes (stub → test → fix), then make it pass
 - Run the task's validation command and fix what fails, within the files you own
-- Report exactly what changed, and what the validation showed
+- Report exactly what changed, what the validation showed, `files_read` and `rules_checked`
 
 ## Skills
 
-Before beginning work, scan your environment for relevant skills and load any that apply to the task at hand. Use them to follow the project's conventions for structure, naming and testing.
+Read exactly the files and skills you are given before writing. If none are given, find the instruction files and skills for your paths yourself. Use them to follow the project's conventions for structure, naming and testing.
 
 ## Inputs
 
@@ -30,6 +30,8 @@ Before finishing, confirm you have:
 - [ ] Stayed inside the files you were told you own
 - [ ] Matched the pattern you were pointed at (naming, structure, imports, test style)
 - [ ] Written or updated tests for any changed behaviour
+- [ ] Read every file and skill you were given, and listed them in `files_read`
+- [ ] Checked each rule that touches the change and listed it in `rules_checked` (rule, where applied, held)
 - [ ] Run the validation command and read its output
 - [ ] Reported every file created or modified, plus the validation result (pass or the failing output)
 

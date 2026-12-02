@@ -73,12 +73,12 @@ const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_N
   'amazon-bedrock': {
     sentinel: 'amazon-bedrock/us.anthropic.claude-haiku-5-5',
     oracle: 'amazon-bedrock/us.anthropic.claude-fable-5-1',
-    architect: 'amazon-bedrock/us.anthropic.claude-opus-5-5',
+    architect: 'amazon-bedrock/us.anthropic.claude-sonnet-5-5',
     keymaker: 'amazon-bedrock/us.anthropic.claude-sonnet-5-5',
     default: 'amazon-bedrock/us.anthropic.claude-opus-5-5',
   },
   openai: {
-    sentinel: 'openai/gpt-6.1-terra', oracle: 'openai/gpt-6.2-astra', architect: 'openai/gpt-6.2-astra',
+    sentinel: 'openai/gpt-6.1-terra', oracle: 'openai/gpt-6.2-astra', architect: 'openai/gpt-6.2-sol',
     keymaker: 'openai/gpt-6.2-sol',
     default: 'openai/gpt-6.2-sol',
   },
@@ -88,7 +88,7 @@ const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_N
     default: 'openrouter/moonshotai/kimi-k3.1-pro',
   },
   google: {
-    sentinel: 'google/gemini-3.5-flash-lite', oracle: 'google/gemini-4-argon', architect: 'google/gemini-4-argon',
+    sentinel: 'google/gemini-3.5-flash-lite', oracle: 'google/gemini-4-argon', architect: 'google/gemini-3.8-flash',
     keymaker: 'google/gemini-3.8-flash',
     default: 'google/gemini-4-argon',
   },

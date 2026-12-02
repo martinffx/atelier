@@ -344,7 +344,7 @@ describe('config', () => {
     expect(oracle?.model).toBe('opus');
 
     const architect = config.claude?.agents.find(a => a.name === 'architect');
-    expect(architect?.model).toBe('opus');
+    expect(architect?.model).toBe('sonnet');
   });
 
   test('getDefaultConfig returns valid config with default models for codex', async () => {
@@ -363,7 +363,7 @@ describe('config', () => {
     expect(oracle?.model).toBe('gpt-6.2-astra');
 
     const architect = config.codex?.agents.find(a => a.name === 'architect');
-    expect(architect?.model).toBe('gpt-6.2-astra');
+    expect(architect?.model).toBe('gpt-6.2-sol');
   });
 
   test('opencode adapter defaultSection returns valid config with default models for opencode zen', () => {

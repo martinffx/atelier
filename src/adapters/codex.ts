@@ -25,7 +25,7 @@ const DEFAULT_MODELS = {
   default_model: 'gpt-6.2-sol',
   sentinel: 'gpt-6.1-terra',
   oracle: 'gpt-6.2-astra',
-  architect: 'gpt-6.2-astra',
+  architect: 'gpt-6.2-sol',
   keymaker: 'gpt-6.2-sol',
 } as const;
 

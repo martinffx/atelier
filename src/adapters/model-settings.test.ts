@@ -15,14 +15,14 @@ import type { Harness, HarnessAdapter, SimpleConfig, CodexConfig, OpenCodeConfig
 // Each row: the four agent models then the single session model; the four agent levels then the build thinking;
 // then the plan thinking (Claude has no plan setting).
 const cases: Array<[HarnessAdapter, Provider, string[], string[], string | undefined]> = [
-  [claudeAdapter, 'anthropic', ['haiku', 'opus', 'opus', 'sonnet', 'claude-opus-5-5'], ['low', 'xhigh', 'high', 'default', 'medium'], undefined],
-  [codexAdapter, 'openai', ['gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
-  [opencodeAdapter, 'openai', ['openai/gpt-6.1-terra', 'openai/gpt-6.2-astra', 'openai/gpt-6.2-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
-  [opencodeAdapter, 'amazon-bedrock', ['amazon-bedrock/us.anthropic.claude-haiku-5-5', 'amazon-bedrock/us.anthropic.claude-fable-5-1', 'amazon-bedrock/us.anthropic.claude-opus-5-5', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-opus-5-5'], ['low', 'xhigh', 'high', 'default', 'medium'], 'high'],
+  [claudeAdapter, 'anthropic', ['haiku', 'opus', 'sonnet', 'sonnet', 'claude-opus-5-5'], ['low', 'xhigh', 'high', 'default', 'medium'], undefined],
+  [codexAdapter, 'openai', ['gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.2-sol', 'gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
+  [opencodeAdapter, 'openai', ['openai/gpt-6.1-terra', 'openai/gpt-6.2-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6.2-sol', 'openai/gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
+  [opencodeAdapter, 'amazon-bedrock', ['amazon-bedrock/us.anthropic.claude-haiku-5-5', 'amazon-bedrock/us.anthropic.claude-fable-5-1', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-opus-5-5'], ['low', 'xhigh', 'high', 'default', 'medium'], 'high'],
   [opencodeAdapter, 'opencode-zen', ['opencode/glm-5.3-flash', 'opencode/kimi-k3', 'opencode/glm-5.3', 'opencode/deepseek-v4.1-flash', 'opencode/kimi-k3'], ['low', 'high', 'high', 'high', 'low'], 'high'],
   [opencodeAdapter, 'opencode-go', ['opencode-go/glm-5.3-flash', 'opencode-go/mimo-v2.6-pro', 'opencode-go/glm-5.3', 'opencode-go/deepseek-v4.1-flash', 'opencode-go/kimi-k3.1-pro'], ['low', 'on', 'high', 'high', 'low'], 'high'],
   [opencodeAdapter, 'openrouter', ['openrouter/z-ai/glm-5.3-flash', 'openrouter/moonshotai/kimi-k3.1-pro', 'openrouter/z-ai/glm-5.3', 'openrouter/deepseek/deepseek-v4.1-flash-1017', 'openrouter/moonshotai/kimi-k3.1-pro'], ['low', 'high', 'high', 'high', 'low'], 'high'],
-  [opencodeAdapter, 'google', ['google/gemini-3.5-flash-lite', 'google/gemini-4-argon', 'google/gemini-4-argon', 'google/gemini-3.8-flash', 'google/gemini-4-argon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
+  [opencodeAdapter, 'google', ['google/gemini-3.5-flash-lite', 'google/gemini-4-argon', 'google/gemini-3.8-flash', 'google/gemini-3.8-flash', 'google/gemini-4-argon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
 ];
 
 // Where each OpenCode provider carries the selected effort in its native options.

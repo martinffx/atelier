@@ -1,5 +1,7 @@
 # Multi-agent debate for code review: research notes
 
+> Superseded by [structured-review.md](./structured-review.md): the Debate was removed from `code-review`.
+
 Rationale for the Triage → Critique → Debate design in
 [`skills/code-review`](../../skills/code-review/SKILL.md). Compiled from four literature and
 product surveys. Vendor figures are self-reported. Claims I could not confirm from a primary

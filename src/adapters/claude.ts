@@ -19,7 +19,7 @@ const DEFAULT_MODELS = {
   default_model: 'opus',
   sentinel: 'haiku',
   oracle: 'opus',
-  architect: 'opus',
+  architect: 'sonnet',
   keymaker: 'sonnet',
 } as const;
 
