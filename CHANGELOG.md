@@ -4,6 +4,16 @@
 
 - **breaking:** rename the `recon` agent to `sentinel`. Existing Atelier configuration is migrated automatically and legacy generated files are removed during the next command.
 
+## [3.11.0](https://github.com/martinffx/atelier/compare/v3.10.0...v3.11.0) (2026-12-02)
+
+
+### Features
+
+* **skills:** add Scout step and delegated exploration to code-review ([0cc0dee](https://github.com/martinffx/atelier/commit/0cc0dee14aa10df87463e7db978672216938c0eb))
+* **skills:** make growing a debt module cost as much as a new one ([1892e33](https://github.com/martinffx/atelier/commit/1892e33d125832a57c8fd90066cf955c41a2e576))
+* **skills:** resolve spec-loop contradictions unattended ([ff338f8](https://github.com/martinffx/atelier/commit/ff338f80eadbe2632271bd729b86324e889fa07a))
+* **skills:** weigh edge-case likelihood in code-review rs ([f0c5481](https://github.com/martinffx/atelier/commit/f0c5481b9d5d1b9c486160a396ac5475a2dc5d82))
+
 ## [3.10.0](https://github.com/martinffx/atelier/compare/v3.9.0...v3.10.0) (2026-11-25)
 
 
