@@ -108,39 +108,63 @@ The main agent explicitly selects the agent for each delegated step by matching 
 
 _Avoid_: routing, dispatch table, agent assignment
 
-**Debate**
+**Slice**
 
-The code-review phase in which an Author defends the change against the Critics' findings, Critics answer once, and a Judge rules on what stays contested. One round only. Turns are the **Defense** (Author), **Rebuttal** (Critic) and **Ruling** (Judge).
+A disjoint part of the diff (one file group; never split by hunk) that one Reviewer owns findings for. Below about 300 changed lines there is one Slice. A Slice is `code` or `prose`, carries Triage-chosen risk focus lines, and is `high_risk` only on fixed triggers (auth, money, migrations, concurrency, public API contracts). Ownership is of findings, not read access: Reviewers read the whole repository.
 
-_Avoid_: challenge, second opinion
+_Avoid_: chunk, shard, partition
 
-**Critic**
+**Reviewer**
 
-A prompt persona (Security, Correctness, Simplicity, Architecture, and others) that raises findings during Critique and answers the Author in Rebuttal. Not an agent type.
+A prompt persona that owns the findings for one Slice and runs its Reading Procedures. A problem found in another Slice is handed off, not raised. Every issue states a reachable trigger. Not an agent type.
 
-_Avoid_: reviewer (for the role; "review" means the whole run)
+_Avoid_: critic, persona (a Reviewer is defined by procedure, not viewpoint)
+
+**Reading Procedure**
+
+A short, fixed set of functional reading steps a Reviewer applies to every hunk. Code Slices: Trace, Callers, Baseline, Tests. Prose Slices: References, Baseline, Contradictions, Links. Each Reviewer reports `coverage`, the procedures applied per hunk.
+
+_Avoid_: checklist, scenario list
+
+**Conventions**
+
+A whole-diff pass that checks skill and instruction compliance, test level (tests go through the public interface) and test-only production code, then secondary codebase patterns. It reports `rules_checked`. Every finding cites a rule line or at least two existing examples. Rule breaches are blocking; pattern-only findings are not. Simplicity owns only necessity and deletion with no rule behind it.
+
+_Avoid_: style review, lint
+
+**Convention Sources**
+
+The instruction files, skills and routed reference files that implementers, plan review and the Conventions pass all follow: AGENTS.md / CLAUDE.md up the tree from touched paths, root CONTEXT.md and ADRs, user-level instruction files, and skills found by name, path or description, resolved to the reference files their routing tables match plus every anti-pattern list. One shared walk, run inline by the main agent; process skills (orchestrator, spec-*, commit/PR) are skipped. Handed over as "read these files", and the read is audited through `files_read`.
+
+_Avoid_: rules, config
+
+**Verifier**
+
+A prompt persona that filters findings after Merge. It never argues for the change. Behaviour issues get a reachability verdict (`confirmed`, `reachable`, `implausible`, `unreachable`); the burden is on the finding, so one with no trigger path is dropped. Conventions findings get `holds` (the quoted rule applies and is broken) or `drop`. Other kinds are kept or dropped with evidence. Not an agent type.
+
+_Avoid_: author, judge, defender
+
+**Fix Preference**
+
+The order for suggested fixes, shared by Reviewers, the Verifier and rs: make the impossible state impossible, else a simple clear error message, else leave it. Never new handling paths, retries, fallbacks, state or configuration.
+
+_Avoid_: defensive coding
 
 **Scout**
 
-A prompt persona and code-review step after Triage. It locates code for the Critics and Author and runs the check hints once, producing the **Context Pack**. Read-only; not an agent type.
+A prompt persona and code-review step after Triage. It locates code for the Reviewers, Conventions, Simplicity and the Verifier, and runs the check hints once, producing the **Context Pack**. Read-only; not an agent type.
 
 _Avoid_: recon
 
 **Context Pack**
 
-The Scout's output: `file:line` pointers plus recorded check results, shared by the Critics and the Author. It locates code and is never `code` evidence; its recorded checks may back `test` evidence. Each turn reads every line it quotes.
+The Scout's output: `file:line` pointers plus recorded check results, shared by the Reviewers, Conventions, Simplicity and the Verifier. It locates code and is never `code` evidence; its recorded checks may back `test` evidence. Each turn reads every line it quotes.
 
 _Avoid_: context bundle
 
-**Author** / **Judge**
-
-Prompt personas in a Debate. The Author tests each finding against the code and defends the change; the Judge is impartial and rules on contested items shown as anonymous positions. Neither is an agent type.
-
-_Avoid_: defender, prosecutor, moderator
-
 **Finding Kind**
 
-A finding's classification: issue, suggestion, question, nitpick or praise, combined with **blocking** (the change should not merge until it is resolved). The kind decides how far a finding goes in the Debate. Severity applies to issues only.
+A finding's classification: issue, suggestion, question, nitpick or praise, combined with **blocking** (the change should not merge until it is resolved). The kind decides how the Verifier treats a finding: issues get a reachability verdict, the rest are kept or dropped. Severity applies to issues only.
 
 _Avoid_: priority, category
 
@@ -191,6 +215,7 @@ _Avoid_: client config, IDE config
 - **Agent Selection** was previously hard-coded per workflow step (`/code-review` named `oracle` for every reviewer persona). Selection is now explicit and made by the main agent from the kind of work, per `atelier-orchestrator`; skills never name an agent, so descriptions are the routing surface.
 - **spec-loop contradictions** previously stopped the run for the human, and `code-review rs` was banned from the loop. spec-loop now resolves them as Unattended Decisions and runs rs with the Resolver answering, repeating rq and rs until no blocking finding remains.
 - **Agent Template** set is `sentinel` (read-only recon), `oracle` (critical analysis), `architect` (technical design) and `keymaker` (implementer of settled designs, the only template installed with write access in Codex).
+- **Debate** (Author, Rebuttal, Judge) and persona Critics were replaced by slice Reviewers running Reading Procedures, a Conventions reviewer and a reachability-gated Verifier. Reasons: recall falls with diff size, personas raised duplicate concerns, and the Debate cost 10–14 agents for little gain. See [structured-review.md](docs/research/structured-review.md).
 
 ## Example dialogue
 

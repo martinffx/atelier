@@ -75,8 +75,21 @@ designs, mechanical or not, are Keymaker; design-sensitive implementation may us
 general agent, the one permitted exception to selecting from Atelier's agents. The batch reviewer
 is a read-only critical review.
 
-A subagent starts with no skills loaded, and the main agent cannot load them for it. Name the
-skills each subagent needs in its prompt and tell it to load them itself.
+A subagent starts with no skills loaded, and the main agent cannot load them for it. "Load the
+relevant skills" is self-judged and unchecked, so do not rely on it. See Convention Sources.
+
+---
+
+## Convention Sources
+
+Before every implementation dispatch, run the walk in
+[references/convention-sources.md](references/convention-sources.md) for the files the task will
+touch. Paste its `references` (and `skills`) into the prompt under "Read these files before
+writing". The implementer reads exactly those, not a self-chosen set.
+
+Implementers return `files_read` and `rules_checked` (rule, where applied, held). Reject a report
+whose `files_read` lacks a listed reference, or that has no `rules_checked`, and resend the task
+once with the gap named, before accepting the batch.
 
 ---
 
@@ -85,6 +98,7 @@ skills each subagent needs in its prompt and tell it to load them itself.
 Use these templates when dispatching subagents. Each template is battle-tested — don't
 improvise, use them as-is and fill in the variables.
 
+- **[references/convention-sources.md](references/convention-sources.md)** — The walk that resolves rules to files before dispatch and plan review.
 - **[references/implementor-prompt.md](references/implementor-prompt.md)** — Dispatch an implementer. Includes self-review checklist.
 - **[references/batch-reviewer-prompt.md](references/batch-reviewer-prompt.md)** — Combined plan and code-quality review for one completed batch.
 
@@ -119,6 +133,7 @@ Give one fresh reviewer:
 - The path-scoped patch captured for each task
 - The full changed-file inventory, including untracked files
 - The implementers' reports and validation results
+- The same `references` and `skills` the implementers were given (Convention Sources)
 
 The reviewer checks both requirements compliance and code quality:
 
@@ -127,12 +142,13 @@ The reviewer checks both requirements compliance and code quality:
 3. No unrequested work or out-of-scope files are included
 4. Tests are meaningful and cover the right boundaries
 5. The code follows existing patterns without unnecessary complexity
+6. The batch holds to every rule in the supplied references; a rule breach is a Critical issue
 
 Use [references/batch-reviewer-prompt.md](references/batch-reviewer-prompt.md) as written.
 
 If the reviewer finds Critical or Important issues, send each issue back to the relevant
-implementer, refresh its path-scoped patch, and review the batch again. Minor issues may be
-noted and moved past.
+implementer, refresh its path-scoped patch, and review the batch again. A rule breach is never
+Minor. Minor issues may be noted and moved past.
 
 ---
 

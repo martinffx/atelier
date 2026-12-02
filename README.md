@@ -87,7 +87,7 @@ Grill me on this migration plan
 
 ## Review the code
 
-[`code-review`](skills/code-review/SKILL.md) runs a review as a debate rather than asking one agent for a general opinion. A read-only scout triages the diff, specialist Critics (always including a simplicity check) raise findings in parallel, an Author defends the change against each one, and Critics concede or maintain with evidence. A Judge rules only on what is still contested. Findings are labelled issue, suggestion, question, nitpick or praise, and as blocking or not; quotes are checked mechanically and the main agent audits what each turn did. See [the research notes](docs/research/multi-agent-debate.md).
+[`code-review`](skills/code-review/SKILL.md) triages the diff, has a read-only scout locate code, then runs a Reviewer per slice plus simplicity and Conventions passes (the rules your instruction files cite). A Verifier drops findings without a reachable trigger. Findings are labelled issue, suggestion, question, nitpick or praise, and blocking or not; quotes are checked mechanically. See [the research notes](docs/research/structured-review.md), which supersede [the debate design](docs/research/multi-agent-debate.md).
 
 ```text
 rq             # Review the diff to main
