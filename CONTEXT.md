@@ -132,6 +132,18 @@ A finding's classification: issue, suggestion, question, nitpick or praise, comb
 
 _Avoid_: priority, category
 
+**Resolver**
+
+A prompt persona in spec-loop that grills a contradiction or an rs question against `design.md`, `plan.json` and the code, and returns the recommended answer and whether it is within bounds. It answers in the human's place during an unattended run. Not an agent type.
+
+_Avoid_: arbiter, decider
+
+**Unattended Decision**
+
+A Resolver's in-bounds answer that spec-loop adopts without asking the human and records in the spec's `decisions.md`. An answer is out of bounds, and stops the run, when it would change the design's goal or an agreed contract, weaken acceptance criteria or tests, need something the run was not authorized to do, or settle an rs question that requires user approval.
+
+_Avoid_: auto-decision, assumption
+
 **Correction**
 
 A human redirect that the agent could have avoided using information it already had, or an error that escaped: a blocking review finding, commit-level validation or CI failing twice, or a fix commit after the PR opened. Agent self-correction within a step, answers to design questions, plan review notes, new scope and expected first failures in TDD are not Corrections. One incident counts once, however many places show it.
@@ -165,6 +177,7 @@ _Avoid_: client config, IDE config
 - **AtelierConfig vs HarnessConfig** is now explicit: `AtelierConfig` is the CLI's persisted state; `HarnessConfig` is the harness's native file, written only by the adapter.
 - **fileList and remove** use the same canonical list of Atelier-managed files. `fileList` reports existence; `remove` deletes those files.
 - **Agent Selection** was previously hard-coded per workflow step (`/code-review` named `oracle` for every reviewer persona). Selection is now explicit and made by the main agent from the kind of work, per `atelier-orchestrator`; skills never name an agent, so descriptions are the routing surface.
+- **spec-loop contradictions** previously stopped the run for the human, and `code-review rs` was banned from the loop. spec-loop now resolves them as Unattended Decisions and runs rs with the Resolver answering, repeating rq and rs until no blocking finding remains.
 - **Agent Template** set is `sentinel` (read-only recon), `oracle` (critical analysis), `architect` (technical design) and `keymaker` (implementer of settled designs, the only template installed with write access in Codex).
 
 ## Example dialogue
