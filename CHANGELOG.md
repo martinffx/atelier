@@ -4,6 +4,17 @@
 
 - **breaking:** rename the `recon` agent to `sentinel`. Existing Atelier configuration is migrated automatically and legacy generated files are removed during the next command.
 
+## [3.12.0](https://github.com/martinffx/atelier/compare/v3.11.0...v3.12.0) (2026-12-02)
+
+
+### Features
+
+* **agents:** move architect to the build tier for routine review ([76f28ce](https://github.com/martinffx/atelier/commit/76f28cecbed773c3d220059420d0ddb881710841))
+* **skills:** add convention references and read audit to implementer prompt ([f498834](https://github.com/martinffx/atelier/commit/f4988341b7b4891925793b2db63b6079be1e0ece))
+* **skills:** replace code-review debate with slice reviewers and enforce project rules ([90f81af](https://github.com/martinffx/atelier/commit/90f81afe669340d0dbe8d87c11667cad88a27056))
+* **skills:** replace code-review debate with slice reviewers and enforce project rules ([f167dee](https://github.com/martinffx/atelier/commit/f167dee93ecef510b5e418b9eed7a56bb98ba043))
+* **skills:** turn verifier answers that show a defect into issues ([6af0879](https://github.com/martinffx/atelier/commit/6af0879fc7e9dae9168277c70685e748ffc55774))
+
 ## [3.11.0](https://github.com/martinffx/atelier/compare/v3.10.0...v3.11.0) (2026-12-02)
 
 
