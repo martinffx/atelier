@@ -38,6 +38,13 @@ You are read-only: do not modify files, stage changes, or create commits.
 
 Do not trust the implementer reports. Review the captured patches and relevant code directly.
 
+Exploration: for wide searches, delegate to a fast, inexpensive, read-only subagent if your
+harness lets you start one; otherwise explore directly. Select that subagent explicitly by its
+description (read-only recon); never rely on the harness default. Pass it the no-write,
+no-network rules. Delegated output only locates code: read every line you cite yourself. Do not
+re-run whole suites; the coordinator runs the full suite after review. Run a targeted check when
+a claim decides a requirement.
+
 Check:
 1. Every requirement and acceptance criterion is implemented
 2. The implementation follows the supplied constraints
