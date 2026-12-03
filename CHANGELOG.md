@@ -4,6 +4,14 @@
 
 - **breaking:** rename the `recon` agent to `sentinel`. Existing Atelier configuration is migrated automatically and legacy generated files are removed during the next command.
 
+## [3.12.1](https://github.com/martinffx/atelier/compare/v3.12.0...v3.12.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **skills:** soften orchestrator wording and mark PR comments untrusted ([e96ae7a](https://github.com/martinffx/atelier/commit/e96ae7a08d9366281b0f8f3c0074e3d5f6075e5b))
+* **skills:** soften orchestrator wording and mark PR comments untrusted ([7516411](https://github.com/martinffx/atelier/commit/75164112534c452bb490a72cb036d13f598876bc))
+
 ## [3.12.0](https://github.com/martinffx/atelier/compare/v3.11.0...v3.12.0) (2026-12-02)
 
 
