@@ -61,8 +61,15 @@ export async function promptForOpenCodeModels(
   return result;
 }
 
-function modelChoices(models: readonly string[], saved?: string, recommended?: string): Array<{ name: string; value: string }> {
-  return [...new Set([...models, ...(saved ? [saved] : [])])].map(value => ({ name: value === recommended ? `${value} (recommended)` : value, value }));
+function modelSource(models: readonly string[], saved?: string, recommended?: string) {
+  const all = [...new Set([...models, ...(saved ? [saved] : [])])];
+  return (term?: string) => {
+    const needle = term?.replace(/ \(recommended\)$/i, '').toLowerCase();
+    const matches = needle ? all.filter(m => m.toLowerCase().includes(needle)) : all;
+    const primary = saved && matches.includes(saved) ? saved : recommended && matches.includes(recommended) ? recommended : undefined;
+    const ordered = primary ? [primary, ...matches.filter(m => m !== primary)] : matches;
+    return ordered.map(value => ({ name: value === recommended ? `${value} (recommended)` : value, value }));
+  };
 }
 
 // Walks the session then each agent: asks its model, then straight away its thinking. Updates `config` in place.
@@ -77,11 +84,10 @@ async function promptModelsAndThinking(
 ): Promise<void> {
   const hasPlan = harness !== 'claude';
   const sessionAnswer = await prompt.prompt([{
-    type: 'list',
+    type: 'search',
     name: 'default_model',
     message: 'Select default model',
-    choices: modelChoices([...models, ...sessionOnly], previous.default_model, recommended?.default_model),
-    default: previous.default_model,
+    source: modelSource([...models, ...sessionOnly], previous.default_model, recommended?.default_model),
   }]);
   config.default_model = sessionAnswer.default_model || previous.default_model;
   const planConfig = config as CodexConfig | OpenCodeConfig;
@@ -103,11 +109,10 @@ async function promptModelsAndThinking(
   for (const name of AGENT_NAMES) {
     const old = previous.agents.find(a => a.name === name);
     const answer = await prompt.prompt([{
-      type: 'list',
+      type: 'search',
       name,
       message: `Select model for ${name}`,
-      choices: modelChoices(models, old?.model, recommended?.agents.find(a => a.name === name)?.model),
-      default: old?.model || models[0],
+      source: modelSource(models, old?.model, recommended?.agents.find(a => a.name === name)?.model),
     }]);
     const agent = { ...old, template: name, name, model: answer[name] || old?.model || models[0] } as AnyConfig['agents'][number];
     agents.push(agent);

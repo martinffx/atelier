@@ -26,7 +26,7 @@ const PROVIDER_MODELS: Record<OpenCodeProvider, readonly string[]> = {
     'glm-5.3', 'glm-5.3-flash', 'kimi-k3',
     'deepseek-v4.1-flash', 'deepseek-v4-pro', 'minimax-m3',
     'qwen3.8-max', 'qwen3.8-flash', 'mimo-v2.6-flash-free',
-    'gemini-4-argon', 'gemini-3.8-flash', 'grok-4.7', 'mistral-large-4',
+    'gemini-4-argon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'grok-4.7', 'mistral-large-4',
     'muse-spark-1.3', 'muse-wonder-1.0',
     'inkling-2-small-free', 'nemotron-3.5-super-vl-free', 'nemotron-3.5-lightning-free', 'beam-free',
   ].map(id => `opencode/${id}`),
@@ -45,8 +45,8 @@ const PROVIDER_MODELS: Record<OpenCodeProvider, readonly string[]> = {
   openrouter: [
     'anthropic/claude-opus-5.5', 'anthropic/claude-fable-5.1', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-haiku-5.5',
     'openai/gpt-6.2-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6.1-sol', 'openai/gpt-6.1-terra', 'openai/gpt-6-astra', 'openai/gpt-6-sol', 'openai/gpt-6-luna',
-    'google/gemini-4-argon', 'google/gemini-3.8-flash',
-    'z-ai/glm-5.3', 'z-ai/glm-5.3-flash',
+    'google/gemini-4-argon', 'google/gemini-4-neon', 'google/gemini-4-hydrogen', 'google/gemini-4-carbon', 'google/gemini-3.8-flash',
+    'z-ai/glm-5.4', 'z-ai/glm-5.3', 'z-ai/glm-5.3-flash',
     'moonshotai/kimi-k3.1-pro', 'moonshotai/kimi-k3',
     'deepseek/deepseek-v4.1-flash-1017', 'deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4-pro',
     'x-ai/grok-4.7', 'minimax/minimax-m3.1-flash', 'minimax/minimax-m3',
@@ -56,23 +56,23 @@ const PROVIDER_MODELS: Record<OpenCodeProvider, readonly string[]> = {
     'tencent/hy4', 'stepfun/step-5-preview', 'inclusionai/ling-3.1-flash', 'reflection/beam-1.0-501b-a23b',
     'meta/muse-spark-1.3', 'meta/muse-spark-open', 'meta/muse-wonder',
   ].map(id => `openrouter/${id}`),
-  google: ['gemini-4-argon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].map(id => `google/${id}`),
+  google: ['gemini-4-argon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].map(id => `google/${id}`),
 };
 
 const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_NAMES[number], string>> = {
   'opencode-zen': {
-    sentinel: 'opencode/glm-5.3-flash', oracle: 'opencode/kimi-k3', architect: 'opencode/glm-5.3',
+    sentinel: 'opencode/deepseek-v4.1-flash', oracle: 'opencode/gemini-4-neon', architect: 'opencode/gemini-4-hydrogen',
     keymaker: 'opencode/deepseek-v4.1-flash',
-    default: 'opencode/kimi-k3',
+    default: 'opencode/gemini-4-neon',
   },
   'opencode-go': {
-    sentinel: 'opencode-go/glm-5.3-flash', oracle: 'opencode-go/mimo-v2.6-pro', architect: 'opencode-go/glm-5.3',
+    sentinel: 'opencode-go/deepseek-v4.1-flash', oracle: 'opencode-go/mimo-v2.6-pro', architect: 'opencode-go/glm-5.3',
     keymaker: 'opencode-go/deepseek-v4.1-flash',
     default: 'opencode-go/kimi-k3.1-pro',
   },
   'amazon-bedrock': {
     sentinel: 'amazon-bedrock/us.anthropic.claude-haiku-5-5',
-    oracle: 'amazon-bedrock/us.anthropic.claude-fable-5-1',
+    oracle: 'amazon-bedrock/us.anthropic.claude-opus-5-5',
     architect: 'amazon-bedrock/us.anthropic.claude-sonnet-5-5',
     keymaker: 'amazon-bedrock/us.anthropic.claude-sonnet-5-5',
     default: 'amazon-bedrock/us.anthropic.claude-opus-5-5',
@@ -83,14 +83,14 @@ const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_N
     default: 'openai/gpt-6.2-sol',
   },
   openrouter: {
-    sentinel: 'openrouter/z-ai/glm-5.3-flash', oracle: 'openrouter/moonshotai/kimi-k3.1-pro', architect: 'openrouter/z-ai/glm-5.3',
+    sentinel: 'openrouter/deepseek/deepseek-v4.1-flash-1017', oracle: 'openrouter/google/gemini-4-neon', architect: 'openrouter/google/gemini-4-hydrogen',
     keymaker: 'openrouter/deepseek/deepseek-v4.1-flash-1017',
-    default: 'openrouter/moonshotai/kimi-k3.1-pro',
+    default: 'openrouter/google/gemini-4-neon',
   },
   google: {
-    sentinel: 'google/gemini-3.5-flash-lite', oracle: 'google/gemini-4-argon', architect: 'google/gemini-3.8-flash',
-    keymaker: 'google/gemini-3.8-flash',
-    default: 'google/gemini-4-argon',
+    sentinel: 'google/gemini-3.5-flash-lite', oracle: 'google/gemini-4-neon', architect: 'google/gemini-4-hydrogen',
+    keymaker: 'google/gemini-4-hydrogen',
+    default: 'google/gemini-4-neon',
   },
 };
 

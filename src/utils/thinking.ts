@@ -16,10 +16,11 @@ export function thinkingChoices(harness: Harness, model: string, session = false
     return ['default', 'low', 'medium', 'high', 'xhigh', ...(harness === 'claude' && session ? [] : ['max'] as const)];
   }
   if (harness === 'opencode') {
-    if (/^(glm-5\.3(-flash)?|kimi-k3(\.1-pro)?|deepseek-v4(\.1-flash(-1017)?|-pro))$/.test(id)) return ['default', 'low', 'high', 'max'];
+    if (/^(glm-5\.[34](-flash)?|kimi-k3(\.1-pro)?|deepseek-v4(\.1-flash(-1017)?|-pro))$/.test(id)) return ['default', 'low', 'high', 'max'];
     if (/^(mimo-v2\.6-(pro|flash)(-free)?|minimax-m3(-free)?)$/.test(id)) return ['default', 'off', 'on'];
     if (id === 'minimax-m3.1-flash') return ['default', 'low', 'medium', 'high', 'xhigh', 'max'];
-    if (/^(gemini-4-argon(-contributor)?|gemini-3\.[5-8]-flash(-lite)?)$/.test(id)) return ['default', 'low', 'medium', 'high'];
+    if (/^(gemini-4-(argon|carbon)(-contributor)?|gemini-3\.[5-8]-flash(-lite)?)$/.test(id)) return ['default', 'low', 'medium', 'high'];
+    if (/^gemini-4-(neon|hydrogen)$/.test(id)) return ['default', 'low', 'medium', 'high', 'xhigh'];
     if (id === 'grok-4.7') return ['default', 'low', 'medium', 'high', 'xhigh'];
     if (/^mistral-large-4(-0)?$/.test(id)) return ['default', 'off', 'high'];
     if (/^inkling(-2)?(-small)?(-free)?$/.test(id)) return ['default', 'off', 'low', 'medium', 'high', 'max'];
@@ -48,14 +49,14 @@ const BEAM = /^beam-(free|1\.0-501b-a23b)$/;
 // Where a cell has two levels, the first is the preselected default and the second the alternate.
 const RECOMMENDED: Array<[RegExp, Thinking[][]]> = [
   [KIMI, [['low'], ['low'], ['high'], ['high'], ['low', 'high']]],
-  [/^gemini-(4-argon(-contributor)?|\d(\.\d)?-flash(-lite)?)$/, [['medium'], ['low'], ['high'], ['high'], ['high', 'medium']]],
+  [/^gemini-(4-(argon|carbon|neon|hydrogen)(-contributor)?|\d(\.\d)?-flash(-lite)?)$/, [['medium'], ['low'], ['high'], ['high'], ['high', 'medium']]],
   [/^deepseek-v4(\.1-flash(-1017)?|-pro)$/, [['high'], ['low'], ['high'], ['high'], ['high']]],
   [/^gpt-6(\.[12])?-sol$/, [['medium'], ['low'], ['xhigh', 'high'], ['high'], ['medium']]],
   [/^gpt-6(\.[12])?-(terra|luna)$/, [['medium'], ['low'], ['high'], ['high'], ['medium']]],
   [/^gpt-6(\.[12])?-astra$/, [['high'], ['low'], ['xhigh'], ['high'], ['medium']]],
   [/^(opus|opusplan|fable|best)$|(^|\.)claude-(opus|fable)-/, [['medium'], ['low'], ['xhigh'], ['high'], ['medium']]],
   [/^(sonnet|haiku)$|(^|\.)claude-(sonnet|haiku)-/, [['medium'], ['low', 'default'], ['high'], ['high'], ['default']]],
-  [/^glm-5\.3(-flash)?$/, [['high'], ['low'], ['high'], ['high'], ['high']]],
+  [/^glm-5\.[34](-flash)?$/, [['high'], ['low'], ['high'], ['high'], ['high']]],
   [/^muse-(wonder(-1\.0)?|spark-1\.3(-contributor)?)$/, [['medium'], ['low'], ['xhigh', 'high'], ['high'], ['high', 'medium']]],
   [/^grok-4\.7$/, [['medium'], ['low'], ['high'], ['high'], ['medium']]],
   [/^inkling(-2)?-small(-free)?$/, [['medium'], ['low'], ['high'], ['high'], ['high']]],
