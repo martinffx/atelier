@@ -4,6 +4,14 @@
 
 - **breaking:** rename the `recon` agent to `sentinel`. Existing Atelier configuration is migrated automatically and legacy generated files are removed during the next command.
 
+## [3.13.0](https://github.com/martinffx/atelier/compare/v3.12.2...v3.13.0) (2026-12-03)
+
+
+### Features
+
+* **opencode:** add searchable picker, new models and updated defaults ([3d1bae9](https://github.com/martinffx/atelier/commit/3d1bae91f7eb842dbc0278c12bb060528f8624d2))
+* **opencode:** add searchable picker, new models and updated defaults ([df9eb10](https://github.com/martinffx/atelier/commit/df9eb10cb6013b69f381824e6b3b4214ee97b866))
+
 ## [3.12.2](https://github.com/martinffx/atelier/compare/v3.12.1...v3.12.2) (2026-12-03)
 
 
