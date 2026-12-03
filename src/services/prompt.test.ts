@@ -9,12 +9,17 @@ const values = (choices: Array<string | { value: string }>): string[] => choices
 
 type Prompter = typeof import('inquirer').default;
 
-// Answers every question with its default, except names in `overrides`; an undefined override omits that answer.
+// Answers each question: search prompts take their first unfiltered result (as pressing Enter does), other
+// prompts take their default. Names in `overrides` win afterwards; an undefined override omits that answer.
 function scriptedPrompt(overrides: Record<string, unknown> = {}) {
   const batches: any[][] = [];
   const prompt = { prompt: async (batch: any[]) => {
     batches.push(batch);
-    const answers: Record<string, unknown> = Object.fromEntries(batch.map(q => [q.name, q.default]));
+    const answers: Record<string, unknown> = {};
+    for (const q of batch) {
+      if (q.type === 'search') answers[q.name] = (await q.source(undefined))[0]?.value;
+      else answers[q.name] = q.default;
+    }
     for (const [name, value] of Object.entries(overrides)) {
       if (!(name in answers)) continue;
       if (value === undefined) delete answers[name];
@@ -25,7 +30,7 @@ function scriptedPrompt(overrides: Record<string, unknown> = {}) {
   return { prompt, batches };
 }
 
-const choiceValues = (q: any): string[] => values(q.choices);
+const sourceValues = async (q: any, term?: string): Promise<string[]> => values(await q.source(term));
 const thinkingQuestions = (batches: any[][]): any[] => batches.flat().filter(q => q.name.endsWith('_thinking'));
 
 const simpleAdapter: HarnessAdapter = {
@@ -149,19 +154,24 @@ describe('prompt', () => {
       await promptForSimpleModels(prompt, saved, claudeAdapter.modelsForProvider(), 'claude', defaults);
       const qs = batches.flat();
       const session = qs.find(q => q.name === 'default_model');
-      expect(session.default).toBe('sonnet');
-      expect(session.choices).toEqual(claudeAdapter.modelsForProvider().map(m => ({ name: m === 'opus' ? 'opus (recommended)' : m, value: m })));
+      expect(await session.source(undefined)).toEqual([
+        { name: 'sonnet', value: 'sonnet' },
+        { name: 'haiku', value: 'haiku' },
+        { name: 'opus (recommended)', value: 'opus' },
+        { name: 'fable', value: 'fable' },
+        { name: 'best', value: 'best' },
+      ]);
       const keymaker = qs.find(q => q.name === 'keymaker');
-      expect(keymaker.choices.find((c: any) => c.name === 'sonnet (recommended)').value).toBe('sonnet');
+      expect((await keymaker.source(undefined)).find((c: any) => c.name === 'sonnet (recommended)').value).toBe('sonnet');
     });
 
     it('offers opusplan for the Claude session but not for agents', async () => {
       const { prompt, batches } = scriptedPrompt();
       await claudeAdapter.promptSection(prompt, claudeAdapter.defaultSection());
       const qs = batches.flat();
-      expect(choiceValues(qs.find(q => q.name === 'default_model'))).toContain('opusplan');
+      expect(await sourceValues(qs.find(q => q.name === 'default_model'))).toContain('opusplan');
       for (const name of ['sentinel', 'oracle', 'architect', 'keymaker']) {
-        expect(choiceValues(qs.find(q => q.name === name))).not.toContain('opusplan');
+        expect(await sourceValues(qs.find(q => q.name === name))).not.toContain('opusplan');
       }
     });
 
@@ -170,7 +180,32 @@ describe('prompt', () => {
       await opencodeAdapter.promptSection(prompt, opencodeAdapter.defaultSection('openai'));
       const go = opencodeAdapter.defaultSection('opencode-go') as OpenCodeConfig;
       const session = batches.flat().find(q => q.name === 'default_model');
-      expect(session.choices.filter((c: any) => c.name.endsWith('(recommended)')).map((c: any) => c.value)).toEqual([go.default_model]);
+      const results = await session.source(undefined);
+      expect(results.filter((c: any) => c.name.endsWith('(recommended)')).map((c: any) => c.value)).toEqual([go.default_model]);
+    });
+
+    it('filters model choices by case-insensitive substring', async () => {
+      const { prompt, batches } = scriptedPrompt({ provider: 'openrouter' });
+      await opencodeAdapter.promptSection(prompt, opencodeAdapter.defaultSection('openrouter'));
+      const session = batches.flat().find(q => q.name === 'default_model');
+      expect(await sourceValues(session, 'neon')).toEqual(['openrouter/google/gemini-4-neon']);
+      expect(await sourceValues(session, 'NEON')).toEqual(['openrouter/google/gemini-4-neon']);
+      expect(await sourceValues(session, 'neon (recommended)')).toEqual(['openrouter/google/gemini-4-neon']);
+      const glm = await sourceValues(session, 'glm');
+      expect(glm.length).toBeGreaterThan(0);
+      expect(glm.every(id => id.toLowerCase().includes('glm'))).toBe(true);
+      expect(await sourceValues(session, 'no-such-model')).toEqual([]);
+    });
+
+    it('puts the saved model first so Enter keeps it, while still marking the recommendation', async () => {
+      const { prompt, batches } = scriptedPrompt({ provider: 'openrouter' });
+      const saved = { ...opencodeAdapter.defaultSection('openrouter'), default_model: 'openrouter/google/gemini-4-carbon' } as OpenCodeConfig;
+      const result = await opencodeAdapter.promptSection(prompt, saved) as OpenCodeConfig;
+      const session = batches.flat().find(q => q.name === 'default_model');
+      const results = await session.source(undefined);
+      expect(results[0]).toEqual({ name: 'openrouter/google/gemini-4-carbon', value: 'openrouter/google/gemini-4-carbon' });
+      expect(results.find((c: any) => c.value === 'openrouter/google/gemini-4-neon').name).toBe('openrouter/google/gemini-4-neon (recommended)');
+      expect(result.default_model).toBe('openrouter/google/gemini-4-carbon');
     });
   });
 
@@ -203,7 +238,7 @@ describe('prompt', () => {
     expect(result.agents.map(a => a.model)).toEqual(['custom-agent', 'custom-agent', 'custom-agent', 'custom-agent']);
     expect(result.build_thinking).toBeUndefined();
     expect(result.agents.every(a => a.thinking === undefined)).toBe(true);
-    expect(choiceValues(questions.find(q => q.name === 'default_model'))).toContain('custom-model');
+    expect(await sourceValues(questions.find(q => q.name === 'default_model'))).toContain('custom-model');
     expect(original.agents.every(a => a.thinking === undefined)).toBe(true);
   });
 
@@ -216,8 +251,8 @@ describe('prompt', () => {
     };
     const result = await codexAdapter.promptSection(prompt, original) as SimpleConfig;
     const questions = batches.flat();
-    expect(choiceValues(questions.find(q => q.name === 'default_model'))).toContain('gpt-5.6-sol');
-    expect(choiceValues(questions.find(q => q.name === 'oracle'))).toContain('gpt-5.6-sol');
+    expect(await sourceValues(questions.find(q => q.name === 'default_model'))).toContain('gpt-5.6-sol');
+    expect(await sourceValues(questions.find(q => q.name === 'oracle'))).toContain('gpt-5.6-sol');
     expect(result.default_model).toBe('gpt-5.6-sol');
     expect(result.agents.find(a => a.name === 'oracle')!.model).toBe('gpt-5.6-sol');
   });
@@ -237,7 +272,7 @@ describe('prompt', () => {
 
     const opencode = await run(opencodeAdapter, opencodeAdapter.defaultSection('opencode-zen'), 'opencode-zen');
     expect(opencode.map(q => q.name).slice(0, 2)).toEqual(['build_thinking', 'plan_thinking']);
-    expect(Object.fromEntries(opencode.map(q => [q.name, q.default]))).toMatchObject({ build_thinking: 'low', plan_thinking: 'high' });
+    expect(Object.fromEntries(opencode.map(q => [q.name, q.default]))).toMatchObject({ build_thinking: 'medium', plan_thinking: 'high' });
 
     const claude = await run(claudeAdapter, claudeAdapter.defaultSection());
     expect(claude.map(q => q.name)).not.toContain('plan_thinking');

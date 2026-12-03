@@ -372,13 +372,13 @@ describe('config', () => {
     expect(section.provider).toBe('opencode-zen');
 
     const sentinel = section.agents.find(a => a.name === 'sentinel');
-    expect(sentinel?.model).toBe('opencode/glm-5.3-flash');
+    expect(sentinel?.model).toBe('opencode/deepseek-v4.1-flash');
 
     const oracle = section.agents.find(a => a.name === 'oracle');
-    expect(oracle?.model).toBe('opencode/kimi-k3');
+    expect(oracle?.model).toBe('opencode/gemini-4-neon');
 
     const architect = section.agents.find(a => a.name === 'architect');
-    expect(architect?.model).toBe('opencode/glm-5.3');
+    expect(architect?.model).toBe('opencode/gemini-4-hydrogen');
   });
 
   test('opencode adapter defaultSection returns valid config with default models for opencode go', () => {
@@ -387,7 +387,7 @@ describe('config', () => {
     expect(section.provider).toBe('opencode-go');
 
     const sentinel = section.agents.find(a => a.name === 'sentinel');
-    expect(sentinel?.model).toBe('opencode-go/glm-5.3-flash');
+    expect(sentinel?.model).toBe('opencode-go/deepseek-v4.1-flash');
 
     const oracle = section.agents.find(a => a.name === 'oracle');
     expect(oracle?.model).toBe('opencode-go/mimo-v2.6-pro');
@@ -414,7 +414,7 @@ describe('config', () => {
     expect(section.provider).toBe('opencode-zen');
 
     const sentinel = section.agents.find(a => a.name === 'sentinel');
-    expect(sentinel?.model).toBe('opencode/glm-5.3-flash');
+    expect(sentinel?.model).toBe('opencode/deepseek-v4.1-flash');
   });
 
   test('drops a saved cursor section on load', async () => {

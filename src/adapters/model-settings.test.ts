@@ -18,11 +18,11 @@ const cases: Array<[HarnessAdapter, Provider, string[], string[], string | undef
   [claudeAdapter, 'anthropic', ['haiku', 'opus', 'sonnet', 'sonnet', 'claude-opus-5-5'], ['low', 'xhigh', 'high', 'default', 'medium'], undefined],
   [codexAdapter, 'openai', ['gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.2-sol', 'gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
   [opencodeAdapter, 'openai', ['openai/gpt-6.1-terra', 'openai/gpt-6.2-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6.2-sol', 'openai/gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
-  [opencodeAdapter, 'amazon-bedrock', ['amazon-bedrock/us.anthropic.claude-haiku-5-5', 'amazon-bedrock/us.anthropic.claude-fable-5-1', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-opus-5-5'], ['low', 'xhigh', 'high', 'default', 'medium'], 'high'],
-  [opencodeAdapter, 'opencode-zen', ['opencode/glm-5.3-flash', 'opencode/kimi-k3', 'opencode/glm-5.3', 'opencode/deepseek-v4.1-flash', 'opencode/kimi-k3'], ['low', 'high', 'high', 'high', 'low'], 'high'],
-  [opencodeAdapter, 'opencode-go', ['opencode-go/glm-5.3-flash', 'opencode-go/mimo-v2.6-pro', 'opencode-go/glm-5.3', 'opencode-go/deepseek-v4.1-flash', 'opencode-go/kimi-k3.1-pro'], ['low', 'on', 'high', 'high', 'low'], 'high'],
-  [opencodeAdapter, 'openrouter', ['openrouter/z-ai/glm-5.3-flash', 'openrouter/moonshotai/kimi-k3.1-pro', 'openrouter/z-ai/glm-5.3', 'openrouter/deepseek/deepseek-v4.1-flash-1017', 'openrouter/moonshotai/kimi-k3.1-pro'], ['low', 'high', 'high', 'high', 'low'], 'high'],
-  [opencodeAdapter, 'google', ['google/gemini-3.5-flash-lite', 'google/gemini-4-argon', 'google/gemini-3.8-flash', 'google/gemini-3.8-flash', 'google/gemini-4-argon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
+  [opencodeAdapter, 'amazon-bedrock', ['amazon-bedrock/us.anthropic.claude-haiku-5-5', 'amazon-bedrock/us.anthropic.claude-opus-5-5', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-opus-5-5'], ['low', 'xhigh', 'high', 'default', 'medium'], 'high'],
+  [opencodeAdapter, 'opencode-zen', ['opencode/deepseek-v4.1-flash', 'opencode/gemini-4-neon', 'opencode/gemini-4-hydrogen', 'opencode/deepseek-v4.1-flash', 'opencode/gemini-4-neon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
+  [opencodeAdapter, 'opencode-go', ['opencode-go/deepseek-v4.1-flash', 'opencode-go/mimo-v2.6-pro', 'opencode-go/glm-5.3', 'opencode-go/deepseek-v4.1-flash', 'opencode-go/kimi-k3.1-pro'], ['low', 'on', 'high', 'high', 'low'], 'high'],
+  [opencodeAdapter, 'openrouter', ['openrouter/deepseek/deepseek-v4.1-flash-1017', 'openrouter/google/gemini-4-neon', 'openrouter/google/gemini-4-hydrogen', 'openrouter/deepseek/deepseek-v4.1-flash-1017', 'openrouter/google/gemini-4-neon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
+  [opencodeAdapter, 'google', ['google/gemini-3.5-flash-lite', 'google/gemini-4-neon', 'google/gemini-4-hydrogen', 'google/gemini-4-hydrogen', 'google/gemini-4-neon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
 ];
 
 // Where each OpenCode provider carries the selected effort in its native options.
@@ -116,8 +116,8 @@ describe('model and thinking settings', () => {
     expect(OpenCodeConfigSchema.safeParse({ ...zen, default_model: 'opencode/glm-5.3', build_thinking: 'high' }).success).toBe(true);
     expect(OpenCodeConfigSchema.safeParse({ ...zen, default_model: 'opencode/glm-5.3', build_thinking: 'medium' }).success).toBe(false);
     // plan_thinking is checked against default_model on Codex and OpenCode.
-    expect(OpenCodeConfigSchema.safeParse({ ...zen, default_model: 'opencode/glm-5.3', plan_thinking: 'high' }).success).toBe(true);
-    expect(OpenCodeConfigSchema.safeParse({ ...zen, default_model: 'opencode/glm-5.3', plan_thinking: 'medium' }).success).toBe(false);
+    expect(OpenCodeConfigSchema.safeParse({ ...zen, default_model: 'opencode/glm-5.3', build_thinking: 'low', plan_thinking: 'high' }).success).toBe(true);
+    expect(OpenCodeConfigSchema.safeParse({ ...zen, default_model: 'opencode/glm-5.3', build_thinking: 'low', plan_thinking: 'medium' }).success).toBe(false);
     const codex = codexAdapter.defaultSection();
     expect(CodexConfigSchema.safeParse({ ...codex, plan_thinking: 'off' }).success).toBe(false);
     expect(CodexConfigSchema.safeParse({ ...codex, plan_thinking: 'xhigh' }).success).toBe(true);
@@ -150,6 +150,9 @@ describe('model and thinking settings', () => {
       ['opencode', 'opencode/muse-wonder-1.0'], ['opencode', 'opencode-go/muse-spark-1.3-contributor'], ['opencode', 'opencode/grok-4.7'],
       ['opencode', 'opencode/inkling-2-small-free'], ['opencode', 'opencode-go/mimo-v2.6-pro'], ['opencode', 'opencode-go/mimo-v2.6-flash-free'],
       ['opencode', 'opencode-go/minimax-m3.1-flash'], ['opencode', 'opencode/mistral-large-4-0'], ['opencode', 'opencode/nemotron-3.5-super-vl-free'],
+      ['opencode', 'google/gemini-4-neon'], ['opencode', 'google/gemini-4-hydrogen'], ['opencode', 'google/gemini-4-carbon'],
+      ['opencode', 'openrouter/google/gemini-4-neon'], ['opencode', 'openrouter/google/gemini-4-hydrogen'], ['opencode', 'openrouter/google/gemini-4-carbon'],
+      ['opencode', 'openrouter/z-ai/glm-5.4'],
     ];
     for (const [harness, model] of models) {
       for (const slot of ['session', 'plan', 'sentinel', 'oracle', 'architect', 'keymaker']) {
@@ -242,12 +245,30 @@ describe('model and thinking settings', () => {
     expect(opencodeAdapter.modelsForProvider('openai')).toEqual(['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'].map(id => `openai/${id}`));
     expect(opencodeAdapter.modelsForProvider('opencode-zen')).not.toContain('opencode/kimi-k2.7-code');
     expect(opencodeAdapter.modelsForProvider('opencode-zen')).toContain('opencode/beam-free');
-    expect(opencodeAdapter.modelsForProvider('google')).toEqual(['gemini-4-argon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].map(id => `google/${id}`));
+    expect(opencodeAdapter.modelsForProvider('google')).toEqual(['gemini-4-argon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].map(id => `google/${id}`));
     expect(opencodeAdapter.modelsForProvider('opencode-go')).toEqual(expect.arrayContaining(['opencode-go/hy4', 'opencode-go/step-5-preview', 'opencode-go/beam-free']));
     expect(opencodeAdapter.modelsForProvider('openrouter')).toEqual(expect.arrayContaining([
       'openrouter/qwen/qwen3.8-max-0902', 'openrouter/qwen/qwen3.8-max-prime', 'openrouter/tencent/hy4',
       'openrouter/stepfun/step-5-preview', 'openrouter/inclusionai/ling-3.1-flash', 'openrouter/reflection/beam-1.0-501b-a23b',
+      'openrouter/google/gemini-4-neon', 'openrouter/google/gemini-4-hydrogen', 'openrouter/google/gemini-4-carbon',
+      'openrouter/z-ai/glm-5.4',
     ]));
+    expect(opencodeAdapter.modelsForProvider('opencode-zen')).toEqual(expect.arrayContaining([
+      'opencode/gemini-4-neon', 'opencode/gemini-4-hydrogen', 'opencode/gemini-4-carbon',
+    ]));
+  });
+
+  it('supports the Gemini 4 variants and GLM 5.4', () => {
+    expect(thinkingChoices('opencode', 'openrouter/google/gemini-4-neon')).toEqual(['default', 'low', 'medium', 'high', 'xhigh']);
+    expect(thinkingChoices('opencode', 'openrouter/google/gemini-4-hydrogen')).toEqual(['default', 'low', 'medium', 'high', 'xhigh']);
+    expect(thinkingChoices('opencode', 'openrouter/google/gemini-4-carbon')).toEqual(['default', 'low', 'medium', 'high']);
+    expect(thinkingChoices('opencode', 'openrouter/z-ai/glm-5.4')).toEqual(['default', 'low', 'high', 'max']);
+    expect(defaultThinking('google/gemini-4-neon', 'session')).toBe('medium');
+    expect(defaultThinking('openrouter/google/gemini-4-carbon', 'oracle')).toBe('high');
+    expect(defaultThinking('openrouter/z-ai/glm-5.4', 'architect')).toBe('high');
+
+    expect(openCodeThinkingOptions('openrouter/google/gemini-4-neon', 'xhigh')).toEqual({ reasoning: { effort: 'xhigh' } });
+    expect(openCodeThinkingOptions('google/gemini-4-carbon', 'medium')).toEqual({ thinkingConfig: { thinkingLevel: 'medium' } });
   });
 
   it('keeps old Codex models and implicit medium/high reasoning', () => {
