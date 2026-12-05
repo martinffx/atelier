@@ -4,6 +4,19 @@
 
 - **breaking:** rename the `recon` agent to `sentinel`. Existing Atelier configuration is migrated automatically and legacy generated files are removed during the next command.
 
+## [3.14.0](https://github.com/martinffx/atelier/compare/v3.13.0...v3.14.0) (2026-12-05)
+
+
+### Features
+
+* **spec-loop:** commit after every task, not every batch ([a611097](https://github.com/martinffx/atelier/commit/a611097c154f6454efa96ce11e0c8c849ab6406b))
+
+
+### Bug Fixes
+
+* **code-review:** treat a case reachable only in a later phase as implausible ([7e84520](https://github.com/martinffx/atelier/commit/7e845207c5087d0d588558e4d8df706da1a627d1))
+* **spec-plan:** check the plan's PR cut against the design ([40f96ad](https://github.com/martinffx/atelier/commit/40f96ad2b168b74b4b8950cb235669256369c3e0))
+
 ## [3.13.0](https://github.com/martinffx/atelier/compare/v3.12.2...v3.13.0) (2026-12-03)
 
 
