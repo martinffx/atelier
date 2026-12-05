@@ -66,7 +66,8 @@ plan touches. Dispatch two read-only subagents in parallel with the draft plan, 
 context and the resolved `references`. Select each agent explicitly (see Delegation in `atelier-orchestrator`):
 
 1. **Design review:** check architectural fit, layer and data-model boundaries, API contracts,
-   and whether task ordering respects the dependencies. Check the plan against every rule in
+   whether task ordering respects the dependencies, and whether the plan's phases and PR cut
+   match the delivery `design.md` describes. Check the plan against every rule in
    the references: a plan must not prescribe a violation.
 2. **Critical challenge:** challenge assumptions, look for missing cases, scope creep, and
    unproven requirements, and propose simpler alternatives. Check the plan against the same
