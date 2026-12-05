@@ -52,8 +52,9 @@ prompt: |
   - behavior issue (every other issue): `confirmed` | `reachable` | `implausible` | `unreachable`
     - `confirmed`: a test or command you ran reproduces it. Stays as raised.
     - `reachable`: the cited trigger path holds when you read it. Stays as raised.
-    - `implausible`: reachable only with unusual inputs or state. Becomes non-blocking; its fix
-      is limited to the Fix Preference (make impossible, clear error, or leave).
+    - `implausible`: reachable only with unusual inputs or state, or only through a capability
+      a later, unbuilt phase of the spec or plan adds. Becomes non-blocking; its fix is limited
+      to the Fix Preference (make impossible, clear error, or leave).
     - `unreachable`: you cite a guard, type, seam parse or invariant that rules the trigger out
       (`code` evidence), or a reference search showing no caller produces it; or the finding
       never showed a trigger path. Dropped.
