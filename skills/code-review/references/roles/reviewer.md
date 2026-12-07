@@ -47,6 +47,8 @@ ACTIVITY LOG (return with your result):
 
 Evidence is a list of `{kind: test|code|skill|sdd|decision|intent, ref, quote}`. A `code` entry
 needs a `file:line` and a verbatim quote. Do not paraphrase quotes.
+If the quoted line holds a credential, redact the value (`API_KEY = "<redacted>"`); never
+reproduce a secret in evidence or output.
 
 ## Slice Reviewer
 
