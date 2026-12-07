@@ -35,13 +35,14 @@ Runs on every invocation, including a resume.
    - commit after every task and every review fix
    - adopt in-bounds Unattended Decisions, logged in `docs/specs/<dir>/decisions.md`
    - write the `review-decision:` comments rs chooses
-   - create tracker issues for non-blocking findings left after the final review
+   - create tracker issues for non-blocking issues and suggestions left after the final review
    - push to `<remote>/<branch>`, without force
    - open a **draft** PR with code-pull-request's Create flow
    - budget: at most N batches (plan task count / 3, rounded up, plus 1); stop when the same task
      or test fails twice
-   - cost: one batch reviewer per batch, a Resolver per contradiction, and whole-branch rq/rs
-     rounds until clean (about 8-12 subagents per round, no round cap)
+   - cost: one batch reviewer per batch, a Resolver per contradiction, one whole-branch rq/rs
+     round, then rounds over each round's fixes until no blocking finding remains (about 8-12
+     subagents per round, no round cap)
    - excluded: merge, marking the PR ready, rewriting history
 
 ## Resume
@@ -90,12 +91,14 @@ policy:
 
 - Commit the simplify edits with code-commit before its review step so the review sees them.
 - Review in rounds until clean:
-  1. Run one whole-branch `code-review rq`. State the user goal from the authorization exchange
-     and `plan.json`'s `goal`, and leave the tree unchanged until rq returns (it voids its test
-     evidence if the tree changes).
-  2. Run `code-review rs` on the findings, with one Resolver per round answering its questions
-     in the human's place by taking the recommended option. Stop without pushing if any answer
-     is out of bounds.
+  1. Run one `code-review rq`. The first round reviews the whole branch. Each later round sets
+     rq's base to the commit the previous round reviewed, so it reviews only that round's fixes;
+     code outside them counts as pre-existing. State the user goal from the authorization
+     exchange and `plan.json`'s `goal`, and leave the tree unchanged until rq returns (it voids
+     its test evidence if the tree changes).
+  2. Run `code-review rs` on the blocking findings only, with one Resolver per round answering
+     its questions in the human's place by taking the recommended option. Stop without pushing
+     if any answer is out of bounds.
   3. A blocking rule (Conventions) finding is never filed as a tracker issue or deferred as
      minor: it is fixed or resolved as a logged decision. Give one fix subagent every blocking
      finding, and check the fix prompt against the findings list before dispatch. Give it the fixes and the Resolver's `review-decision:` comments, as locations
@@ -104,12 +107,13 @@ policy:
      next rq honour each decision instead of raising it again.
   4. Record the decisions, re-validate, and commit.
 
-  The review is clean when rq returns no active blocking finding and rs chooses no fixes. Stop
-  without pushing if a finding returns after it was fixed or decided: the loop is not converging.
-- After the clean round, create a tracker issue for each remaining non-blocking finding,
-  Follow-up and Deferred item, linked to the spec, and list them by ID in the PR body. With no
-  tracker, list them in the PR body. Omit nitpicks dropped in verification. Link `decisions.md` from the
-  PR body.
+  Non-blocking findings are never fixed inside the loop; keep each round's for the step below.
+  The review is clean when rq returns no active blocking finding. Stop without pushing if a
+  finding returns after it was fixed or decided: the loop is not converging.
+- After the clean round, create a tracker issue for each non-blocking issue and suggestion still
+  present, and each Follow-up and Deferred item, linked to the spec, and list them by ID in the
+  PR body. List nitpicks in the PR body only. With no tracker, list them all in the PR body. Omit
+  nitpicks dropped in verification. Link `decisions.md` from the PR body.
 - Scan each commit in `base..HEAD` for secrets (gitleaks with `--redact` if installed, otherwise a
   pattern scan that reports only `file:line` and the pattern name, never the matched text) before
   pushing. Stop on a hit. Never print a matched secret value.
