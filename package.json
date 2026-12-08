@@ -25,8 +25,7 @@
     "agents/",
     ".codex-plugin/",
     "README.md",
-    "LICENSE",
-    "CHANGELOG.md"
+    "LICENSE"
   ],
   "publishConfig": {
     "access": "public"
