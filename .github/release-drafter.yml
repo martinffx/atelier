@@ -1,0 +1,23 @@
+name-template: 'v$RESOLVED_VERSION'
+tag-template: 'v$RESOLVED_VERSION'
+categories:
+  - title: '⚠ Breaking Changes'
+    semver-increment: 'major'
+    when:
+      conventional:
+        breaking: true
+  - title: 'Features'
+    semver-increment: 'minor'
+    when:
+      conventional:
+        type: 'feat'
+  - title: 'Bug Fixes'
+    when:
+      conventional:
+        type: 'fix'
+  - type: 'version-resolver'
+    semver-increment: 'patch'
+change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE)'
+change-title-escapes: '\<*_&'
+template: |
+  $CHANGES
