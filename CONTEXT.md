@@ -8,7 +8,7 @@ The domain language for Atelier's development workflow and CLI, which installs a
 
 The installed AI client environment that Atelier configures. Each harness has one adapter in the registry.
 
-Examples: `claude`, `opencode`, `codex`
+Examples: `claude`, `opencode`, `codex`, `agy`
 
 _Avoid_: IDE, editor, plugin host, platform
 
@@ -16,7 +16,7 @@ _Avoid_: IDE, editor, plugin host, platform
 
 The model-hosting service or cloud provider that supplies the models used by a harness. Providers are independent of harnesses.
 
-Examples: `anthropic`, `openai`, `amazon-bedrock`, `vertexai`, `opencode-zen`, `opencode-go`
+Examples: `anthropic`, `openai`, `google`, `amazon-bedrock`, `vertexai`, `opencode-zen`, `opencode-go`
 
 _Avoid_: backend, vendor, model family
 
@@ -36,7 +36,7 @@ _Avoid_: build model, plan model, default agent model
 
 **Session Thinking**
 
-The thinking level for the Session Model, stored as `build_thinking`. Claude has this one level only; Codex and OpenCode also have Plan Thinking. Per-agent levels are separate, in `agents[].thinking`.
+The thinking level for the Session Model, stored as `build_thinking`. Claude and `agy` use this single session level (no Plan Thinking); Codex and OpenCode also have Plan Thinking. Per-agent levels are separate in `agents[].thinking`, except in `agy`, whose tier-based subagents omit per-agent `thinking`.
 
 _Avoid_: build mode thinking, main effort
 
@@ -206,13 +206,13 @@ _Avoid_: settings, profile, manifest
 
 **HarnessConfig**
 
-A harness's native configuration file (e.g. `opencode.json`, `.claude/settings.json`, `.codex/config.toml`). The adapter merges Atelier-managed keys into this file without overwriting unrelated user settings.
+A harness's native configuration file (e.g. `opencode.json`, `.claude/settings.json`, `.codex/config.toml`, `.gemini/antigravity-cli/settings.json`). The adapter merges Atelier-managed keys into this file without overwriting unrelated user settings.
 
 _Avoid_: client config, IDE config
 
 ## Resolutions
 
-- **Provider** was previously overloaded to mean both the model family for simple harnesses and the OpenCode provider selection. Provider is now always the model-hosting service. It is persisted explicitly in `OpenCodeConfig` and optionally in `SimpleConfig` with harness defaults (`anthropic` for Claude, `openai` for Codex).
+- **Provider** was previously overloaded to mean both the model family for simple harnesses and the OpenCode provider selection. Provider is now always the model-hosting service. It is persisted explicitly in `OpenCodeConfig` (including `google`) and optionally in `SimpleConfig` and `AgyConfig` with harness defaults (`anthropic` for Claude, `openai` for Codex, `google` for `agy`).
 - **Harness** was previously conflated with provider. Harness is strictly the target AI client.
 - **Skill installation** was previously listed as an adapter responsibility. Skills are installed by the `npx skills` toolchain; the Atelier CLI does not generate skill-related files.
 - **Agent discovery** was previously proposed as dynamic scanning of `agents/*.md`. The CLI uses a static list of agent templates; dynamic scanning is not needed for this refactor.
@@ -220,7 +220,7 @@ _Avoid_: client config, IDE config
 - **fileList and remove** use the same canonical list of Atelier-managed files. `fileList` reports existence; `remove` deletes those files.
 - **Agent Selection** was previously hard-coded per workflow step (`/code-review` named `oracle` for every reviewer persona). Selection is now explicit and made by the main agent from the kind of work, per `atelier-orchestrator`; skills never name an agent, so descriptions are the routing surface.
 - **spec-loop contradictions** previously stopped the run for the human, and `code-review rs` was banned from the loop. spec-loop now resolves them as Unattended Decisions and runs rs with the Resolver answering, repeating rq and rs until no blocking finding remains.
-- **Agent Template** set is `sentinel` (read-only recon), `oracle` (critical analysis), `architect` (technical design) and `keymaker` (implementer of settled designs, the only template installed with write access in Codex).
+- **Agent Template** set is `sentinel` (read-only recon), `oracle` (critical analysis), `architect` (technical design) and `keymaker` (implementer of settled designs, the only template installed with write access in Codex and `agy`).
 - **Debate** (Author, Rebuttal, Judge) and persona Critics were replaced by slice Reviewers running Reading Procedures, a Conventions reviewer and a reachability-gated Verifier. Reasons: recall falls with diff size, personas raised duplicate concerns, and the Debate cost 10–14 agents for little gain. See [structured-review.md](docs/research/structured-review.md).
 
 ## Example dialogue
