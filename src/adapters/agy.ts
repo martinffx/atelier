@@ -34,6 +34,7 @@ const DEFAULT_AGENT_MODELS: Record<AgentName, AgyAgentModel> = {
 
 const WRITABLE_AGENTS: readonly string[] = ['keymaker'];
 const READ_ONLY_TOOLS = ['read_file', 'run_command', 'search_web', 'send_message'] as const;
+// Antigravity withholds write_file, edit_file, and run_command when a subagent omits tools.
 const WRITABLE_TOOLS = ['read_file', 'write_file', 'edit_file', 'run_command', 'search_web', 'send_message'] as const;
 
 // Antigravity matches settings.json "model" by exact display label from `agy models`.
