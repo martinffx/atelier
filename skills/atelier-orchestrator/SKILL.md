@@ -92,6 +92,7 @@ spec-implement    → Execute approved Spec-backed Plans; track tasks
 spec-finish       → Post-implementation validation for Spec-backed Plans
 spec-loop         → Run an approved Spec-backed Plan unattended to a draft PR
 code-subagents    → Parallel dispatch for Spec-backed Plan tasks
+code-autoresearch → Unattended metric-driven experiment loop
 ```
 
 ### Ordinary bounded work

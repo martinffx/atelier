@@ -97,6 +97,14 @@ rs             # Work through the findings
 
 It reports findings before changing code. You decide which fixes to apply.
 
+## Optimise in a loop
+
+[`code-autoresearch`](skills/code-autoresearch/SKILL.md) runs an unattended experiment loop against one metric you choose (runtime, bundle size, test time, a score). You approve the playbook and the measure and check scripts once. After that a bundled script measures every change, keeps what improves the metric and reverts the rest, and fresh subagents propose the next idea until a budget, target or plateau stops it. You get a report and a branch of kept commits.
+
+```text
+Autoresearch the parser benchmark, lower is better
+```
+
 ## What you get
 
 Atelier installs a focused set of skills for the full development loop:
@@ -186,6 +194,7 @@ Some Atelier skills have more direct lineage:
 | [`code-subagents`](skills/code-subagents/SKILL.md) | Superpowers [`subagent-driven-development`](https://github.com/obra/superpowers/tree/main/skills/subagent-driven-development) and [`dispatching-parallel-agents`](https://github.com/obra/superpowers/tree/main/skills/dispatching-parallel-agents) | Inspired by fresh subagents, parallel dispatch, and batch review. |
 | [`code-handoff`](skills/code-handoff/SKILL.md) | Matt Pocock's [`handoff`](https://github.com/mattpocock/skills/tree/main/skills/productivity/handoff) | Adapted from its context-preserving handoff format. |
 | [`code-retro`](skills/code-retro/SKILL.md) | Matt Pocock's [`retro`](https://github.com/mattpocock/skills/tree/main/skills/engineering/retro) | Adapted from its session-evidence, ranked-candidates, write-nothing approach. Extended to a whole branch, centred on Corrections and Nudges. Its session extractor needs Python 3.9+. |
+| [`code-autoresearch`](skills/code-autoresearch/SKILL.md) | Karpathy's [`autoresearch`](https://github.com/karpathy/autoresearch) | Generalised from its keep-or-revert experiment loop to any metric. A bundled stdlib script owns measuring, deciding and committing. Needs Python 3.11+. |
 | [`oracle-grill-me`](skills/oracle-grill-me/SKILL.md) | Matt Pocock's [`grilling`](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling) and [`grill-with-docs`](https://github.com/mattpocock/skills/tree/main/skills/engineering/grill-with-docs) | Adapted from its rigorous interview loop and integration with living domain documentation. |
 | [`oracle-domain-modelling`](skills/oracle-domain-modelling/SKILL.md) | Matt Pocock's [`domain-modeling`](https://github.com/mattpocock/skills/tree/main/skills/engineering/domain-modeling) | Adapted from its active domain-modelling discipline, `CONTEXT.md`, and lightweight ADRs. |
 | [`oracle-codebase-design`](skills/oracle-codebase-design/SKILL.md) | Matt Pocock's [`codebase-design`](https://github.com/mattpocock/skills/tree/main/skills/engineering/codebase-design) and John Ousterhout's *A Philosophy of Software Design* | Adapted from its deep-module vocabulary, deletion test, and design-it-twice. Extended with Ousterhout's principles and red flags, plus Alexis King's "parse, don't validate", Yaron Minsky's "make illegal states unrepresentable", and Gary Bernhardt's "functional core, imperative shell". |

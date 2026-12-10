@@ -210,6 +210,30 @@ A harness's native configuration file (e.g. `opencode.json`, `.claude/settings.j
 
 _Avoid_: client config, IDE config
 
+**Autoresearch Run**
+
+One unattended code-autoresearch loop on a branch `autoresearch/<goal>`, driven by the bundled script. State lives in the git-excluded `.autoresearch/` directory, and the run ends when the script sets a stop reason (budget, time, target, crash streak, changed scripts or plateau).
+
+_Avoid_: optimization session, benchmark run, overnight job
+
+**Experiment**
+
+One hypothesis, one focused code change within scope, and one script measurement that ends in a status (keep, discard, crash, checks_failed, out_of_scope or stopped). Only a keep leaves a commit; every Experiment is logged.
+
+_Avoid_: trial, attempt, iteration
+
+**Primary Metric**
+
+The single number an Autoresearch Run improves, with a direction (lower or higher), printed by `measure.sh`. It is fixed at init and never changes mid-run.
+
+_Avoid_: score, objective function, KPI
+
+**Keep Rule**
+
+The script's decision on an Experiment: keep it if checks pass and the Primary Metric beats the best by more than the minimum delta, or stays within it while deleting net lines. The agent never decides this, so the result cannot be talked into a keep.
+
+_Avoid_: acceptance criteria, merge rule, success condition
+
 ## Resolutions
 
 - **Provider** was previously overloaded to mean both the model family for simple harnesses and the OpenCode provider selection. Provider is now always the model-hosting service. It is persisted explicitly in `OpenCodeConfig` and optionally in `SimpleConfig` with harness defaults (`anthropic` for Claude, `openai` for Codex).
