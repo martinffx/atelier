@@ -7,7 +7,8 @@ import * as TOML from 'smol-toml';
 import { claudeAdapter } from './claude.js';
 import { codexAdapter } from './codex.js';
 import { opencodeAdapter } from './opencode.js';
-import { ClaudeConfigSchema, CodexConfigSchema, OpenCodeConfigSchema } from '../utils/schemas.js';
+import { agyAdapter } from './agy.js';
+import { AGY_AGENT_MODELS, AgyConfigSchema, ClaudeConfigSchema, CodexConfigSchema, OpenCodeConfigSchema } from '../utils/schemas.js';
 import { thinkingChoices, openCodeThinkingOptions, recommendedThinking, defaultThinking, avoidsProviderDefault } from '../utils/thinking.js';
 import { AGENT_NAMES } from '../constants.js';
 import type { Harness, HarnessAdapter, SimpleConfig, CodexConfig, OpenCodeConfig, Provider } from '../types.js';
@@ -444,5 +445,42 @@ describe('model and thinking settings', () => {
       expect(native.agent.build).toEqual({ permission: { bash: 'ask' } });
       expect(native.provider['amazon-bedrock']).toEqual({ options: { profile: 'work' } });
     } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  it('enforces agy catalog, thinking, recommendation, and schema invariants', () => {
+    const agy = agyAdapter.defaultSection();
+    expect(agyAdapter.modelsForProvider()).toContain(agy.default_model);
+    for (const agent of agy.agents) {
+      expect(AGY_AGENT_MODELS as readonly string[]).toContain(agent.model);
+    }
+
+    expect(thinkingChoices('agy', 'gemini-4-neon', true)).toEqual(['default', 'low', 'medium', 'high', 'xhigh']);
+    expect(thinkingChoices('agy', 'gemini-4-hydrogen', true)).toEqual(['default', 'low', 'medium', 'high', 'xhigh']);
+    expect(thinkingChoices('agy', 'gemini-4-carbon', true)).toEqual(['default', 'low', 'medium', 'high']);
+    for (const unsupported of [
+      'gemini-pro-orchestrator-neon',
+      'gemini-pro-orchestrator',
+      'gemini-pro-orchestrator-argon',
+      'claude-opus-5-5',
+      'gpt-6-sol',
+      'gemini-4-argon',
+      'google/gemini-4-neon',
+      'Gemini 4 Neon (High)',
+    ]) {
+      expect(thinkingChoices('agy', unsupported, true), unsupported).toEqual(['default']);
+    }
+
+    for (const model of ['gemini-4-neon', 'gemini-4-carbon', 'gemini-4-hydrogen']) {
+      const recs = recommendedThinking(model, 'session');
+      expect(recs).toEqual(['medium']);
+      expect(thinkingChoices('agy', model, true)).toContain(recs[0]);
+      expect(defaultThinking(model, 'session')).toBe('medium');
+    }
+
+    expect(AgyConfigSchema.safeParse({ ...agy, default_model: 'gemini-4-carbon', build_thinking: 'xhigh' }).success).toBe(false);
+    expect(AgyConfigSchema.safeParse({ ...agy, default_model: 'gemini-pro-orchestrator-neon', build_thinking: 'high' }).success).toBe(false);
+    expect(AgyConfigSchema.safeParse({ ...agy, default_model: 'claude-opus-5-5', build_thinking: 'high' }).success).toBe(false);
+    expect(AgyConfigSchema.safeParse({ ...agy, agents: [{ template: 'sentinel', name: 'sentinel', model: 'gemini-4-neon' }] }).success).toBe(false);
+    expect('plan_thinking' in AgyConfigSchema.parse({ ...agy, plan_thinking: 'high' })).toBe(false);
   });
 });

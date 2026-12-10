@@ -43,7 +43,7 @@ describe('update', () => {
   test('throws when invalid --harness is provided', async () => {
     await init({ yes: true, harness: 'claude' });
     await expect(update({ harness: 'foobar' })).rejects.toThrow(
-       'Invalid harness "foobar". Must be claude, opencode, or codex.'
+       'Invalid harness "foobar". Must be claude, opencode, codex, or agy.'
     );
   });
 
@@ -123,6 +123,29 @@ describe('update', () => {
     expect(existsSync(join(tempDir, '.codex/agents/sentinel.toml'))).toBe(true);
   });
 
+  test('regenerates agy files without touching claude files', async () => {
+    await init({ yes: true, harness: 'claude' });
+    await init({ yes: true, harness: 'agy' });
+
+    const claudeSettingsBefore = readFileSync(join(tempDir, '.claude/settings.json'), 'utf-8');
+    rmSync(join(tempDir, '.gemini/config/agents/sentinel.md'));
+
+    inquirerAnswers = {
+      default_model: 'gemini-4-carbon',
+      build_thinking: 'high',
+      sentinel: 'flash_lite',
+      oracle: 'pro',
+      architect: 'flash',
+      keymaker: 'pro',
+      confirm: true,
+    };
+    await update({ harness: 'agy' });
+
+    expect(existsSync(join(tempDir, '.gemini/config/agents/sentinel.md'))).toBe(true);
+    expect(JSON.parse(readFileSync(join(tempDir, '.gemini/antigravity-cli/settings.json'), 'utf-8')).model).toBe('Gemini 4 Carbon (High)');
+    expect(readFileSync(join(tempDir, '.claude/settings.json'), 'utf-8')).toBe(claudeSettingsBefore);
+  });
+
 });
 
 describe('remove', () => {
@@ -133,7 +156,7 @@ describe('remove', () => {
   test('throws when invalid --harness is provided', async () => {
     await init({ yes: true, harness: 'claude' });
     await expect(remove({ harness: 'foobar' })).rejects.toThrow(
-       'Invalid harness "foobar". Must be claude, opencode, or codex.'
+       'Invalid harness "foobar". Must be claude, opencode, codex, or agy.'
     );
   });
 
@@ -254,5 +277,34 @@ describe('remove', () => {
     expect(existsSync(join(tempDir, '.claude/settings.json'))).toBe(true);
   });
 
+  test('removes agy preserving unrelated settings.json keys and other harnesses', async () => {
+    await init({ yes: true, harness: 'claude' });
+    await init({ yes: true, harness: 'agy' });
+
+    const settingsPath = join(tempDir, '.gemini/antigravity-cli/settings.json');
+    const existing = JSON.parse(readFileSync(settingsPath, 'utf-8'));
+    existing.trustedWorkspaces = ['/repo'];
+    writeFileSync(settingsPath, JSON.stringify(existing, null, 2));
+
+    await remove({ harness: 'agy' });
+
+    expect(existsSync(join(tempDir, '.gemini/config/agents/sentinel.md'))).toBe(false);
+    expect(existsSync(settingsPath)).toBe(true);
+    expect(JSON.parse(readFileSync(settingsPath, 'utf-8'))).toEqual({ trustedWorkspaces: ['/repo'] });
+    expect(existsSync(join(tempDir, '.claude/settings.json'))).toBe(true);
+
+    const config = JSON.parse(readFileSync(join(tempDir, '.atelier/config.json'), 'utf-8'));
+    expect(config.claude).toBeDefined();
+    expect(config.agy).toBeUndefined();
+  });
+
+  test('throws on malformed agy settings.json during removal', async () => {
+    await init({ yes: true, harness: 'claude' });
+    await init({ yes: true, harness: 'agy' });
+
+    writeFileSync(join(tempDir, '.gemini/antigravity-cli/settings.json'), 'not valid json');
+
+    await expect(remove({ harness: 'agy' })).rejects.toThrow('Failed to parse');
+  });
 
 });

@@ -97,6 +97,62 @@ describe('init', () => {
     expect(config.codex.agents).toHaveLength(4);
   });
 
+  test('creates agy config and files with --yes', async () => {
+    await init({ yes: true, harness: 'agy' });
+
+    expect(existsSync(join(tempDir, '.atelier/config.json'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/antigravity-cli/settings.json'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/sentinel.md'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/oracle.md'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/architect.md'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/keymaker.md'))).toBe(true);
+
+    const config = JSON.parse(readFileSync(join(tempDir, '.atelier/config.json'), 'utf-8'));
+    expect(config.agy).toBeDefined();
+    expect(config.agy.provider).toBe('google');
+    expect(config.agy.default_model).toBe('gemini-4-neon');
+    expect(config.agy.build_thinking).toBe('medium');
+    expect(config.agy.agents).toHaveLength(4);
+
+    const settings = JSON.parse(readFileSync(join(tempDir, '.gemini/antigravity-cli/settings.json'), 'utf-8'));
+    expect(settings.$schema).toBe('https://antigravity.google/schemas/v1/settings.json');
+    expect(settings.model).toBe('Gemini 4 Neon (Medium)');
+  });
+
+  test('prompts interactively for agy and creates config', async () => {
+    inquirerAnswers = {
+      default_model: 'gemini-4-hydrogen',
+      build_thinking: 'xhigh',
+      sentinel: 'flash_lite',
+      oracle: 'pro',
+      architect: 'pro',
+      keymaker: 'inherit',
+      confirm: true,
+    };
+
+    await init({ harness: 'agy' });
+
+    const config = JSON.parse(readFileSync(join(tempDir, '.atelier/config.json'), 'utf-8'));
+    expect(config.agy.default_model).toBe('gemini-4-hydrogen');
+    expect(config.agy.build_thinking).toBe('xhigh');
+    expect(config.agy.agents.find((a: any) => a.name === 'keymaker').model).toBe('inherit');
+
+    const settings = JSON.parse(readFileSync(join(tempDir, '.gemini/antigravity-cli/settings.json'), 'utf-8'));
+    expect(settings.model).toBe('Gemini 4 Hydrogen (XHigh)');
+  });
+
+  test('coexists with claude when adding agy as a second harness', async () => {
+    await init({ yes: true, harness: 'claude' });
+    await init({ yes: true, harness: 'agy' });
+
+    expect(existsSync(join(tempDir, '.claude/settings.json'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/antigravity-cli/settings.json'))).toBe(true);
+
+    const config = JSON.parse(readFileSync(join(tempDir, '.atelier/config.json'), 'utf-8'));
+    expect(config.claude).toBeDefined();
+    expect(config.agy).toBeDefined();
+  });
+
   test('adds a second harness without removing the first', async () => {
     await init({ yes: true, harness: 'claude' });
     expect(existsSync(join(tempDir, '.claude/settings.json'))).toBe(true);
@@ -111,6 +167,62 @@ describe('init', () => {
     expect(config.codex).toBeDefined();
     expect(config.claude.agents).toHaveLength(4);
     expect(config.codex.agents).toHaveLength(4);
+  });
+
+  test('creates agy config and files with --yes', async () => {
+    await init({ yes: true, harness: 'agy' });
+
+    expect(existsSync(join(tempDir, '.atelier/config.json'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/antigravity-cli/settings.json'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/sentinel.md'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/oracle.md'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/architect.md'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/keymaker.md'))).toBe(true);
+
+    const config = JSON.parse(readFileSync(join(tempDir, '.atelier/config.json'), 'utf-8'));
+    expect(config.agy).toBeDefined();
+    expect(config.agy.provider).toBe('google');
+    expect(config.agy.default_model).toBe('gemini-4-neon');
+    expect(config.agy.build_thinking).toBe('medium');
+    expect(config.agy.agents).toHaveLength(4);
+
+    const settings = JSON.parse(readFileSync(join(tempDir, '.gemini/antigravity-cli/settings.json'), 'utf-8'));
+    expect(settings.$schema).toBe('https://antigravity.google/schemas/v1/settings.json');
+    expect(settings.model).toBe('Gemini 4 Neon (Medium)');
+  });
+
+  test('prompts interactively for agy and creates config', async () => {
+    inquirerAnswers = {
+      default_model: 'gemini-4-hydrogen',
+      build_thinking: 'xhigh',
+      sentinel: 'flash_lite',
+      oracle: 'pro',
+      architect: 'pro',
+      keymaker: 'inherit',
+      confirm: true,
+    };
+
+    await init({ harness: 'agy' });
+
+    const config = JSON.parse(readFileSync(join(tempDir, '.atelier/config.json'), 'utf-8'));
+    expect(config.agy.default_model).toBe('gemini-4-hydrogen');
+    expect(config.agy.build_thinking).toBe('xhigh');
+    expect(config.agy.agents.find((a: any) => a.name === 'keymaker').model).toBe('inherit');
+
+    const settings = JSON.parse(readFileSync(join(tempDir, '.gemini/antigravity-cli/settings.json'), 'utf-8'));
+    expect(settings.model).toBe('Gemini 4 Hydrogen (XHigh)');
+  });
+
+  test('coexists with claude when adding agy as a second harness', async () => {
+    await init({ yes: true, harness: 'claude' });
+    await init({ yes: true, harness: 'agy' });
+
+    expect(existsSync(join(tempDir, '.claude/settings.json'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/antigravity-cli/settings.json'))).toBe(true);
+
+    const config = JSON.parse(readFileSync(join(tempDir, '.atelier/config.json'), 'utf-8'));
+    expect(config.claude).toBeDefined();
+    expect(config.agy).toBeDefined();
   });
 
   test('defaults to opencode-zen provider in --yes mode', async () => {
@@ -164,13 +276,13 @@ describe('init', () => {
 
   test('throws when --yes is used without --harness', async () => {
     await expect(init({ yes: true })).rejects.toThrow(
-       '`--yes` requires `--harness` (claude, opencode, or codex).'
+       '`--yes` requires `--harness` (claude, opencode, codex, or agy).'
     );
   });
 
   test('throws when invalid --harness is provided', async () => {
     await expect(init({ harness: 'foobar' })).rejects.toThrow(
-       'Invalid harness "foobar". Must be claude, opencode, or codex.'
+       'Invalid harness "foobar". Must be claude, opencode, codex, or agy.'
     );
   });
 
@@ -258,6 +370,28 @@ describe('update', () => {
     await update({ harness: 'opencode' });
     expect(existsSync(join(opencodeDir, 'opencode.json'))).toBe(true);
   });
+
+  test('regenerates agy files', async () => {
+    await init({ yes: true, harness: 'agy' });
+    const settingsPath = join(tempDir, '.gemini/antigravity-cli/settings.json');
+    expect(existsSync(settingsPath)).toBe(true);
+
+    rmSync(settingsPath);
+    expect(existsSync(settingsPath)).toBe(false);
+
+    inquirerAnswers = {
+      default_model: 'gemini-4-carbon',
+      build_thinking: 'high',
+      sentinel: 'flash_lite',
+      oracle: 'pro',
+      architect: 'flash',
+      keymaker: 'flash',
+      confirm: true,
+    };
+    await update({ harness: 'agy' });
+    expect(existsSync(settingsPath)).toBe(true);
+    expect(JSON.parse(readFileSync(settingsPath, 'utf-8')).model).toBe('Gemini 4 Carbon (High)');
+  });
 });
 
 describe('remove', () => {
@@ -306,6 +440,23 @@ describe('remove', () => {
     expect(existsSync(join(tempDir, '.codex/agents/oracle.toml'))).toBe(false);
     expect(existsSync(join(tempDir, '.codex/agents/architect.toml'))).toBe(false);
     expect(existsSync(join(tempDir, '.codex/config.toml'))).toBe(false);
+    expect(existsSync(join(tempDir, '.atelier'))).toBe(false);
+  });
+
+  test('removes agy files', async () => {
+    await init({ yes: true, harness: 'agy' });
+    expect(existsSync(join(tempDir, '.gemini/config/agents'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/antigravity-cli/settings.json'))).toBe(true);
+    expect(existsSync(join(tempDir, '.atelier'))).toBe(true);
+
+    await remove({ harness: 'agy' });
+
+    expect(existsSync(join(tempDir, '.gemini/config/agents/sentinel.md'))).toBe(false);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/oracle.md'))).toBe(false);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/architect.md'))).toBe(false);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/keymaker.md'))).toBe(false);
+    expect(existsSync(join(tempDir, '.gemini/config/agents'))).toBe(false);
+    expect(existsSync(join(tempDir, '.gemini/antigravity-cli/settings.json'))).toBe(false);
     expect(existsSync(join(tempDir, '.atelier'))).toBe(false);
   });
 });
