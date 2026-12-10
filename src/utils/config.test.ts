@@ -366,6 +366,61 @@ describe('config', () => {
     expect(architect?.model).toBe('gpt-6.2-sol');
   });
 
+  test('getDefaultConfig returns valid config with default models for agy', async () => {
+    const { getDefaultConfig } = await import('./config.js');
+
+    const config = getDefaultConfig('agy');
+
+    expect(config.agy).toBeDefined();
+    expect(config.agy?.provider).toBe('google');
+    expect(config.agy?.default_model).toBe('gemini-4-neon');
+    expect(config.agy?.build_thinking).toBe('medium');
+    expect(config.agy?.agents).toEqual([
+      { template: 'sentinel', name: 'sentinel', model: 'flash_lite' },
+      { template: 'oracle', name: 'oracle', model: 'pro' },
+      { template: 'architect', name: 'architect', model: 'flash' },
+      { template: 'keymaker', name: 'keymaker', model: 'flash' },
+    ]);
+  });
+
+  test('writeConfig then readConfig round-trips agy config and rejects invalid tier or thinking', async () => {
+    const { getDefaultConfig, writeConfig, readConfig } = await import('./config.js');
+    const { writeFileSync } = await import('fs');
+
+    const config = getDefaultConfig('agy');
+    const configPath = join(tempDir, '.atelier/config.json');
+    writeConfig(config, configPath);
+
+    const okResult = readConfig(configPath);
+    expect(okResult.ok).toBe(true);
+    if (okResult.ok) {
+      expect(okResult.value).toEqual(config);
+    }
+
+    writeFileSync(configPath, JSON.stringify({
+      ...config,
+      agy: {
+        ...config.agy,
+        agents: [{ template: 'sentinel', name: 'sentinel', model: 'opus' }],
+      },
+    }));
+    const badTier = readConfig(configPath);
+    expect(badTier.ok).toBe(false);
+    if (!badTier.ok) expect(badTier.error.type).toBe('invalid');
+
+    writeFileSync(configPath, JSON.stringify({
+      ...config,
+      agy: {
+        ...config.agy,
+        default_model: 'gemini-4-carbon',
+        build_thinking: 'xhigh',
+      },
+    }));
+    const badThinking = readConfig(configPath);
+    expect(badThinking.ok).toBe(false);
+    if (!badThinking.ok) expect(badThinking.error.type).toBe('invalid');
+  });
+
   test('opencode adapter defaultSection returns valid config with default models for opencode zen', () => {
     const section = opencodeAdapter.defaultSection('opencode-zen');
 

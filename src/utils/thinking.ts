@@ -7,6 +7,11 @@ export type Thinking = typeof THINKING_LEVELS[number];
 
 // Unknown/custom models remain usable without guessing their capabilities.
 export function thinkingChoices(harness: Harness, model: string, session = false): Thinking[] {
+  if (harness === 'agy') {
+    if (model === 'gemini-4-neon' || model === 'gemini-4-hydrogen') return ['default', 'low', 'medium', 'high', 'xhigh'];
+    if (model === 'gemini-4-carbon') return ['default', 'low', 'medium', 'high'];
+    return ['default'];
+  }
   const id = modelId(model);
   if (/gpt-6(\.[12])?-(astra|sol|luna|terra)$/.test(id)) {
     // Astra and GPT 6.1/6.2 Sol reason on every request, so they cannot be switched off.

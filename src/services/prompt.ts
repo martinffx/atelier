@@ -61,7 +61,7 @@ export async function promptForOpenCodeModels(
   return result;
 }
 
-function modelSource(models: readonly string[], saved?: string, recommended?: string) {
+export function modelSource(models: readonly string[], saved?: string, recommended?: string) {
   const all = [...new Set([...models, ...(saved ? [saved] : [])])];
   return (term?: string) => {
     const needle = term?.replace(/ \(recommended\)$/i, '').toLowerCase();
@@ -124,7 +124,7 @@ async function promptModelsAndThinking(
   config.agents = agents;
 }
 
-interface ThinkingSlot {
+export interface ThinkingSlot {
   name: string;
   role: Slot;
   label: string;
@@ -136,7 +136,7 @@ interface ThinkingSlot {
 }
 
 // One prompt call for the given slots. `role` picks the recommendation row; `label` is what the user reads.
-async function promptThinking(prompt: typeof inquirer, slots: ThinkingSlot[], harness: Harness): Promise<void> {
+export async function promptThinking(prompt: typeof inquirer, slots: ThinkingSlot[], harness: Harness): Promise<void> {
   const questions = slots.map(slot => {
     const choices = thinkingChoices(harness, slot.model, slot.session);
     const recommended = recommendedThinking(slot.model, slot.role).filter(level => choices.includes(level));
