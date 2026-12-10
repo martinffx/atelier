@@ -1,0 +1,196 @@
+{
+  "feature": "agy-harness",
+  "spec": "docs/specs/2026-12-10-agy-harness/design.md",
+  "goal": "Add Antigravity CLI (agy) as a fourth registered Atelier harness supporting init, update, remove, subagent role enforcement, convention-sources discovery, and documentation.",
+  "preserved_behavior": [
+    "Existing claude, opencode, and codex adapters, generated files, and CLI flows remain unchanged",
+    "HarnessAdapter (src/types.ts), src/registry.ts, src/utils/config.ts, src/commands/*, and src/services/paths.ts remain unchanged",
+    "Existing ~/.atelier/config.json files without an agy section continue to validate without migration",
+    "Unrelated user keys in ~/.gemini/antigravity-cli/settings.json and custom agents in ~/.gemini/config/agents/ remain untouched across init, update, and remove",
+    "thinkingChoices results for claude, codex, and opencode models remain unchanged"
+  ],
+  "phases": [
+    {
+      "id": "P1",
+      "name": "Implement and verify agy harness support",
+      "tasks": [
+        {
+          "id": "T1",
+          "name": "Implement agy config contract, thinking rules, agyAdapter, and full CLI/adapter test coverage",
+          "depends_on": [],
+          "inputs": [
+            "docs/specs/2026-12-10-agy-harness/design.md (Scope, US-1 through US-4, Architecture, API Design, Data Model, Known Limitations)",
+            "src/constants.ts, src/types.ts, src/utils/schemas.ts, src/utils/thinking.ts, src/services/prompt.ts",
+            "src/adapters/claude.ts, src/adapters/codex.ts, src/adapters/index.ts, src/utils/templates.ts"
+          ],
+          "description": "Add 'agy' to Harness in src/constants.ts. Define AGY_AGENT_MODELS (['inherit', 'flash_lite', 'flash', 'pro']), AgyAgentSchema (omitting thinking), and AgyConfigSchema (superRefine via checkThinking('agy', config, ctx)) in src/utils/schemas.ts. Export AgyConfig and include it in HarnessSection in src/types.ts. Add an early harness === 'agy' branch at the top of thinkingChoices in src/utils/thinking.ts (before unconditional GPT/Claude checks and without stripping '/' prefixes) matching only exact catalog IDs: gemini-4-neon and gemini-4-hydrogen return ['default', 'low', 'medium', 'high', 'xhigh']; gemini-4-carbon returns ['default', 'low', 'medium', 'high']; all other strings (orchestrators, partner Claude/GPT IDs, prefixed IDs, custom labels) return ['default']. Export existing modelSource and promptThinking (and ThinkingSlot type if needed) from src/services/prompt.ts with zero logic changes. Create src/adapters/agy.ts as one deep module behind HarnessAdapter: expose the six Gemini session models; return defaultSection() with provider 'google', default_model 'gemini-4-neon', build_thinking 'medium', and agent tiers sentinel 'flash_lite', oracle 'pro', architect 'flash', keymaker 'flash' (no thinking or plan_thinking); format (default_model, build_thinking) to exact agy display labels (Gemini 4 Low/Medium/High/XHigh with exact XHigh casing and default/undefined mapping to Medium, Orchestrator (Neon|Carbon|Argon), verbatim passthrough for custom strings); implement promptSection without mutating input, preserving provider (default 'google'), wrapping modelSource locally to support interactive custom model entry when trimmed non-empty input has no exact match, calling promptThinking for build_thinking (role 'session', label 'session', session true), prompting a 4-item list over AGY_AGENT_MODELS per agent in AGENT_NAMES with role default marked '(recommended)' and no per-agent thinking prompt, and applying safe fallbacks for partial configs or omitted answers; implement fileList and remove using the same canonical 5-file list (~/.gemini/antigravity-cli/settings.json and ~/.gemini/config/agents/<name>.md for all AGENT_NAMES); implement installAgents rendering valid YAML frontmatter with JSON-quoted description, mainAgent: false, subagent: true, read-only tools [read_file, run_command, search_web, send_message] and commandExecutionPolicy: sandbox for sentinel/oracle/architect, and omitting tools/commandExecutionPolicy for keymaker; implement mergeHarnessConfig and remove using one shared settings.json parser that throws HarnessConfigError on malformed or non-object JSON, merging only $schema (https://antigravity.google/schemas/v1/settings.json) and formatted model while preserving unrelated keys, and on remove deleting only the four Atelier agents, removing agents/ only if empty, deleting $schema only when matching Atelier's URL and deleting model, and deleting settings.json only if empty; wrap all mkdirSync, writeFileSync, rmSync, and rmdirSync failures in FileWriteError. Register and re-export agyAdapter in src/adapters/index.ts and mention agy in src/atelier.ts CLI description. Add src/adapters/agy.test.ts and update index.test.ts, paths.test.ts, config.test.ts, model-settings.test.ts (cross-adapter invariants only), init.test.ts, and update-remove.test.ts (including updated harness-list error messages). Run an isolated, timeout-bounded smoke test against the installed agy CLI using temporary paths (never modifying real ~/.gemini/ or ~/.atelier/config.json).",
+          "files": {
+            "reuse": [
+              "src/registry.ts",
+              "src/utils/templates.ts",
+              "src/utils/errors.ts",
+              "src/services/paths.ts",
+              "src/utils/config.ts",
+              "src/commands/init.ts",
+              "src/commands/update.ts",
+              "src/commands/remove.ts",
+              "agents/sentinel.md",
+              "agents/oracle.md",
+              "agents/architect.md",
+              "agents/keymaker.md"
+            ],
+            "create": [
+              "src/adapters/agy.ts",
+              "src/adapters/agy.test.ts"
+            ],
+            "modify": [
+              "src/constants.ts",
+              "src/types.ts",
+              "src/utils/schemas.ts",
+              "src/utils/thinking.ts",
+              "src/services/prompt.ts",
+              "src/adapters/index.ts",
+              "src/atelier.ts",
+              "src/adapters/index.test.ts",
+              "src/services/paths.test.ts",
+              "src/utils/config.test.ts",
+              "src/adapters/model-settings.test.ts",
+              "src/commands/init.test.ts",
+              "src/commands/update-remove.test.ts"
+            ],
+            "delete": []
+          },
+          "new_abstractions": [
+            {
+              "name": "agyAdapter",
+              "requirement": "Satisfy HarnessAdapter for Antigravity CLI (install, update, remove agents and settings.json)",
+              "consumers": [
+                "src/adapters/index.ts",
+                "src/commands/init.ts",
+                "src/commands/update.ts",
+                "src/commands/remove.ts",
+                "src/utils/config.ts"
+              ]
+            },
+            {
+              "name": "AgyConfigSchema / AgyConfig / AGY_AGENT_MODELS",
+              "requirement": "Parse and constrain agy config sections and subagent tiers at the ~/.atelier/config.json seam",
+              "consumers": [
+                "src/adapters/agy.ts",
+                "src/utils/config.ts",
+                "src/types.ts"
+              ]
+            }
+          ],
+          "grown_modules": [
+            {
+              "module": "src/constants.ts",
+              "gains": "'agy' entry in Harness tuple",
+              "why_here": "Single source of truth for registered harnesses, CLI options, and error messages"
+            },
+            {
+              "module": "src/utils/schemas.ts",
+              "gains": "AGY_AGENT_MODELS, AgyAgentSchema, and AgyConfigSchema",
+              "why_here": "All harness config schemas live together and share the private checkThinking refinement helper"
+            },
+            {
+              "module": "src/types.ts",
+              "gains": "AgyConfig export and HarnessSection union member",
+              "why_here": "Central domain type definitions shared across adapters, config, and commands"
+            },
+            {
+              "module": "src/utils/thinking.ts",
+              "gains": "Early harness === 'agy' branch in thinkingChoices for Gemini 4 models",
+              "why_here": "Centralizes per-harness thinking-level capabilities queried by schemas and promptThinking"
+            },
+            {
+              "module": "src/services/prompt.ts",
+              "gains": "Export modifiers on existing modelSource and promptThinking (0 logic lines)",
+              "why_here": "Reuses existing searchable model and thinking prompt helpers without duplicating prompt logic in agy.ts"
+            },
+            {
+              "module": "src/adapters/index.ts",
+              "gains": "Import, registerAdapter(agyAdapter), and re-export of agyAdapter",
+              "why_here": "Central compile-time adapter registration entry point"
+            },
+            {
+              "module": "src/atelier.ts",
+              "gains": "Antigravity (agy) mention in CLI program description",
+              "why_here": "Top-level CLI help text listing supported harnesses"
+            }
+          ],
+          "validation": {
+            "tests": [
+              "agyAdapter contract (src/adapters/agy.test.ts): defaultSection and modelsForProvider return google defaults, Gemini catalog, and agent tiers without thinking or plan_thinking",
+              "agyAdapter contract (src/adapters/agy.test.ts): promptSection asks default_model, build_thinking, sentinel, oracle, architect, keymaker in order, marks defaults recommended, supports interactive custom model input and saved custom models, handles partial configs/omitted answers, and does not mutate input",
+              "agyAdapter contract (src/adapters/agy.test.ts): installAgents writes valid YAML frontmatter with JSON-quoted description, mainAgent: false, subagent: true, read-only tools + commandExecutionPolicy: sandbox for sentinel/oracle/architect, and omits tools/commandExecutionPolicy for keymaker",
+              "agyAdapter contract (src/adapters/agy.test.ts): mergeHarnessConfig formats Gemini 4 labels (including XHigh and default/undefined -> Medium), orchestrator labels, and custom passthrough verbatim; is idempotent; preserves unrelated keys; throws HarnessConfigError on malformed or non-object JSON",
+              "agyAdapter contract (src/adapters/agy.test.ts): fileList and remove share the canonical 5-file list; remove deletes only Atelier agents and agents/ when empty, keeps custom agents, removes $schema only when matching Atelier's URL plus model, deletes settings.json only when empty, no-ops when files are missing, and throws HarnessConfigError on malformed/non-object settings.json",
+              "Registry, paths, config, and model-settings invariants (index.test.ts, paths.test.ts, config.test.ts, model-settings.test.ts): agy registered and resolveBasePath('agy') returns homedir(); getDefaultConfig('agy') and readConfig/writeConfig round-trip succeed; invalid agent tiers and unsupported build_thinking (including non-default on orchestrators, partner Claude/GPT IDs, gemini-4-argon, and prefixed google/gemini-4-neon) fail validation; plan_thinking is stripped; default_model is in modelsForProvider(), agent defaults are in AGY_AGENT_MODELS, and recommendedThinking aligns with thinkingChoices('agy', ..., true)",
+              "CLI command lifecycle (init.test.ts, update-remove.test.ts): init --harness agy --yes, interactive init --harness agy, multi-harness coexistence, update --harness agy without touching other harnesses, remove --harness agy preserving unrelated settings.json keys and other harnesses, malformed settings.json error during remove, and updated harness-list error messages"
+            ],
+            "acceptance": [
+              "bun run typecheck passes with zero errors",
+              "bun test passes with all existing and new tests green",
+              "bun run build succeeds",
+              "Isolated agy smoke test (agy --settings <tmp>/settings.json -p \"/effort\" --output-format json) accepts \"Gemini 4 Neon (Medium)\" without a fallback warning",
+              "Isolated agy smoke test in a temp HOME with a bounded timeout confirms generated read-only and writable agent files load and run without hanging on an unmapped tool name"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Convention sources, documentation, and package metadata",
+      "tasks": [
+        {
+          "id": "T2",
+          "name": "Add agy to convention-sources, domain and user docs, and package keywords",
+          "depends_on": [
+            "T1"
+          ],
+          "inputs": [
+            "docs/specs/2026-12-10-agy-harness/design.md (US-5, Scope, Domain Model)",
+            "skills/code-subagents/references/convention-sources.md",
+            "CONTEXT.md",
+            "README.md",
+            "package.json"
+          ],
+          "description": "Add an Antigravity (agy) row listing ~/.gemini/AGENTS.md and ~/.gemini/config/AGENTS.md to the user-level sources table in skills/code-subagents/references/convention-sources.md. Update CONTEXT.md to include agy in Harness examples, google in Provider examples/resolution, agy's single session thinking level and fixed subagent tiers (no per-agent thinking) in Session Thinking, .gemini/antigravity-cli/settings.json in HarnessConfig, and agy alongside Codex in the Agent Template write-access resolution. Update README.md across the init and update CLI snippets, specialist agents intro and write-access note (Codex and Antigravity CLI), Models and thinking defaults table (add Antigravity (agy) row), thinking overview (agents[].thinking omitted for agy), and an Antigravity (agy) bullet covering ~/.gemini/antigravity-cli/settings.json, subagent tiers in ~/.gemini/config/agents/*.md, read-only enforcement, and native ~/.agents/skills/ discovery. Add agy and antigravity keywords to package.json.",
+          "files": {
+            "reuse": [],
+            "create": [],
+            "modify": [
+              "skills/code-subagents/references/convention-sources.md",
+              "CONTEXT.md",
+              "README.md",
+              "package.json"
+            ],
+            "delete": []
+          },
+          "new_abstractions": [],
+          "grown_modules": [
+            {
+              "module": "skills/code-subagents/references/convention-sources.md",
+              "gains": "One user-level sources table row for Antigravity (agy)",
+              "why_here": "Canonical user-level instruction lookup table shared by plan review, subagents, and code review"
+            }
+          ],
+          "validation": {
+            "tests": [
+              "bun test passes",
+              "bun run typecheck passes",
+              "bun run build passes"
+            ],
+            "acceptance": [
+              "skills/code-subagents/references/convention-sources.md includes an Antigravity (agy) row listing ~/.gemini/AGENTS.md and ~/.gemini/config/AGENTS.md",
+              "CONTEXT.md and README.md accurately reflect implemented agy defaults, paths, thinking model, and write-access behavior with no stale Codex-only or 3-harness-only statements",
+              "package.json is valid JSON and includes agy and antigravity keywords"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
