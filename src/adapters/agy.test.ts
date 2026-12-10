@@ -256,7 +256,7 @@ describe('agy adapter', () => {
         expect(parsed.content.trim()).toBe(template.body);
 
         if (agent.name === 'keymaker') {
-          expect(parsed.data.tools).toBeUndefined();
+          expect(parsed.data.tools).toEqual(['read_file', 'write_file', 'edit_file', 'run_command', 'search_web', 'send_message']);
           expect(parsed.data.commandExecutionPolicy).toBeUndefined();
         } else {
           expect(parsed.data.commandExecutionPolicy).toBe('sandbox');
@@ -308,7 +308,7 @@ describe('agy adapter', () => {
         const cfg: AgyConfig = {
           ...section(),
           default_model: model,
-          ...(thinking !== undefined ? { build_thinking: thinking } : { build_thinking: undefined }),
+          build_thinking: thinking,
         };
         agyAdapter.mergeHarnessConfig(cfg, basePath);
         const written = JSON.parse(readFileSync(settingsFile(), 'utf-8'));

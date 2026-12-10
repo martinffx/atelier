@@ -34,6 +34,7 @@ const DEFAULT_AGENT_MODELS: Record<AgentName, AgyAgentModel> = {
 
 const WRITABLE_AGENTS: readonly string[] = ['keymaker'];
 const READ_ONLY_TOOLS = ['read_file', 'run_command', 'search_web', 'send_message'] as const;
+const WRITABLE_TOOLS = ['read_file', 'write_file', 'edit_file', 'run_command', 'search_web', 'send_message'] as const;
 
 // Antigravity matches settings.json "model" by exact display label from `agy models`.
 const ADJUSTABLE_MODEL_LABELS: Record<string, string> = {
@@ -159,6 +160,8 @@ function formatSessionModel(model: string, thinking?: Thinking): string {
 }
 
 function renderAgentFile(name: AgentName, templateName: AgentName, model: AgyAgentModel, description: string, body: string): string {
+  const isWritable = WRITABLE_AGENTS.includes(templateName);
+  const tools = isWritable ? WRITABLE_TOOLS : READ_ONLY_TOOLS;
   const lines = [
     '---',
     `name: ${name}`,
@@ -167,10 +170,10 @@ function renderAgentFile(name: AgentName, templateName: AgentName, model: AgyAge
     'mainAgent: false',
     'subagent: true',
   ];
-  if (!WRITABLE_AGENTS.includes(templateName)) {
-    lines.push('commandExecutionPolicy: sandbox', 'tools:', ...READ_ONLY_TOOLS.map(tool => `  - ${tool}`));
+  if (!isWritable) {
+    lines.push('commandExecutionPolicy: sandbox');
   }
-  lines.push('---', '');
+  lines.push('tools:', ...tools.map(tool => `  - ${tool}`), '---', '');
   return lines.join('\n') + body;
 }
 
