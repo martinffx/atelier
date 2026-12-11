@@ -23,6 +23,20 @@ becomes an **Unattended Decision** logged in `decisions.md` for the human to rev
 Read `references/resolver.md` before the first resolution. An out-of-bounds answer stops the run:
 a plan change goes back to `spec-plan`, a design change to `spec-brainstorm`.
 
+## No Questions After Start
+
+The Start authorization is the last question for the human. After it, whenever an invoked skill,
+prompt or subagent would ask the human something (an implementer's questions, rs interview
+questions and confirmations, code-commit or code-pull-request approval, spec-implement's
+execution style or between-batch feedback, a "continue?" check), do not ask:
+
+- a fact: look it up
+- covered by the Start authorization: proceed
+- anything else: send it to the Resolver and act on its in-bounds answer
+
+A subagent that returns questions instead of a result counts as BLOCKED. Only the stops in
+"Stop and Report" end the run; never end a turn on a question.
+
 ## Start
 
 Runs on every invocation, including a resume.
@@ -35,14 +49,16 @@ Runs on every invocation, including a resume.
    - commit after every task and every review fix
    - adopt in-bounds Unattended Decisions, logged in `docs/specs/<dir>/decisions.md`
    - write the `review-decision:` comments rs chooses
-   - create tracker issues for non-blocking issues and suggestions left after the final review
+   - fix the non-blocking findings and follow-ups the Resolver recommends in one Follow-up pass,
+     and file the rest as tracker issues
    - push to `<remote>/<branch>`, without force
    - open a **draft** PR with code-pull-request's Create flow
    - budget: at most N batches (plan task count / 3, rounded up, plus 1); stop when the same task
      or test fails twice
    - cost: one batch reviewer per batch, a Resolver per contradiction, one whole-branch rq/rs
      round, then rounds over each round's fixes until no blocking finding remains (about 8-12
-     subagents per round, no round cap)
+     subagents per round, no round cap); for the Follow-up pass, a Resolver, one parallel fix
+     subagent per fix group, and its review rounds
    - excluded: merge, marking the PR ready, rewriting history
 
 ## Resume
@@ -82,7 +98,7 @@ Repeat until every task is done or the budget runs out.
    `review-decision:` lines. Put the reviewer's Minor issues in its body, or in the tracker
    when there was nothing to fix.
 6. **Report** one line, for example `Batch 2/5: T4, T7 done, 1 decision`. Keep only condensed
-   results in context.
+   results in context, and continue without waiting.
 
 ## Finish
 
@@ -107,13 +123,21 @@ policy:
      next rq honour each decision instead of raising it again.
   4. Record the decisions, re-validate, and commit.
 
-  Non-blocking findings are never fixed inside the loop; keep each round's for the step below.
+  Non-blocking findings are never fixed during the review rounds; keep them for the Follow-up
+  pass, or for the tracker if raised after it.
   The review is clean when rq returns no active blocking finding. Stop without pushing if a
   finding returns after it was fixed or decided: the loop is not converging.
-- After the clean round, create a tracker issue for each non-blocking issue and suggestion still
-  present, and each Follow-up and Deferred item, linked to the spec, and list them by ID in the
-  PR body. List nitpicks in the PR body only. With no tracker, list them all in the PR body. Omit
-  nitpicks dropped in verification. Link `decisions.md` from the PR body.
+- **Follow-up pass**, once, after the clean round: give one Resolver every non-blocking issue and
+  suggestion still present and every Follow-up and Deferred item, as locations and claims. It
+  grills each one and answers fix or leave, with a reason. Apply the in-bounds fixes with
+  **code-subagents** Parallel mode: one fresh subagent per fix, or per group of fixes sharing
+  files, with the step 3 rules; fixes whose files overlap run sequentially. Integrate them
+  serially, re-validate, and commit, then run review rounds over those fixes as above. Those
+  rounds handle blocking findings only, so the pass runs once.
+- Log each leave and its reason in `decisions.md`. An out-of-bounds Follow-up item is filed, not
+  a stop. Create a tracker issue only for out-of-bounds items and for non-blocking findings raised by the post-pass rounds, linked to the spec, and list
+  them by ID in the PR body. List nitpicks in the PR body only. With no tracker, list them all in
+  the PR body. Omit nitpicks dropped in verification. Link `decisions.md` from the PR body.
 - Scan each commit in `base..HEAD` for secrets (gitleaks with `--redact` if installed, otherwise a
   pattern scan that reports only `file:line` and the pattern name, never the matched text) before
   pushing. Stop on a hit. Never print a matched secret value.
