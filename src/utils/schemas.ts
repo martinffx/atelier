@@ -39,20 +39,20 @@ export const CodexConfigSchema = SimpleConfigSchema.extend({
   plan_thinking: ThinkingSchema.optional(),
 }).superRefine((config, ctx) => checkThinking('codex', config, ctx));
 
-export const AGY_AGENT_MODELS = ['inherit', 'flash_lite', 'flash', 'pro'] as const;
+export const ANTIGRAVITY_AGENT_MODELS = ['inherit', 'flash_lite', 'flash', 'pro'] as const;
 
-const AgyAgentSchema = z.object({
+const AntigravityAgentSchema = z.object({
   template: z.enum(AGENT_NAMES),
   name: z.enum(AGENT_NAMES),
-  model: z.enum(AGY_AGENT_MODELS),
+  model: z.enum(ANTIGRAVITY_AGENT_MODELS),
 });
 
-export const AgyConfigSchema = z.object({
+export const AntigravityConfigSchema = z.object({
   provider: z.string().optional(),
   default_model: z.string().min(1),
   build_thinking: ThinkingSchema.optional(),
-  agents: z.array(AgyAgentSchema).min(1),
-}).superRefine((config, ctx) => checkThinking('agy', config, ctx));
+  agents: z.array(AntigravityAgentSchema).min(1),
+}).superRefine((config, ctx) => checkThinking('antigravity', config, ctx));
 
 function checkThinking(harness: Harness, config: { default_model: string; build_thinking?: z.infer<typeof ThinkingSchema>; plan_thinking?: z.infer<typeof ThinkingSchema>; agents: z.infer<typeof AgentSchema>[] }, ctx: z.RefinementCtx): void {
   const check = (model: string, thinking: z.infer<typeof ThinkingSchema> | undefined, path: (string | number)[], session = false) => {

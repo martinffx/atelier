@@ -366,28 +366,28 @@ describe('config', () => {
     expect(architect?.model).toBe('gpt-6.2-sol');
   });
 
-  test('getDefaultConfig returns valid config with default models for agy', async () => {
+  test('getDefaultConfig returns valid config with default models for antigravity', async () => {
     const { getDefaultConfig } = await import('./config.js');
 
-    const config = getDefaultConfig('agy');
+    const config = getDefaultConfig('antigravity');
 
-    expect(config.agy).toBeDefined();
-    expect(config.agy?.provider).toBe('google');
-    expect(config.agy?.default_model).toBe('gemini-4-neon');
-    expect(config.agy?.build_thinking).toBe('medium');
-    expect(config.agy?.agents).toEqual([
+    expect(config.antigravity).toBeDefined();
+    expect(config.antigravity?.provider).toBe('google');
+    expect(config.antigravity?.default_model).toBe('gemini-pro-orchestrator-neon');
+    expect(config.antigravity?.build_thinking).toBe('default');
+    expect(config.antigravity?.agents).toEqual([
       { template: 'sentinel', name: 'sentinel', model: 'flash_lite' },
-      { template: 'oracle', name: 'oracle', model: 'pro' },
-      { template: 'architect', name: 'architect', model: 'flash' },
+      { template: 'oracle', name: 'oracle', model: 'inherit' },
+      { template: 'architect', name: 'architect', model: 'pro' },
       { template: 'keymaker', name: 'keymaker', model: 'flash' },
     ]);
   });
 
-  test('writeConfig then readConfig round-trips agy config and rejects invalid tier or thinking', async () => {
+  test('writeConfig then readConfig round-trips antigravity config and rejects invalid tier or thinking', async () => {
     const { getDefaultConfig, writeConfig, readConfig } = await import('./config.js');
     const { writeFileSync } = await import('fs');
 
-    const config = getDefaultConfig('agy');
+    const config = getDefaultConfig('antigravity');
     const configPath = join(tempDir, '.atelier/config.json');
     writeConfig(config, configPath);
 
@@ -399,8 +399,8 @@ describe('config', () => {
 
     writeFileSync(configPath, JSON.stringify({
       ...config,
-      agy: {
-        ...config.agy,
+      antigravity: {
+        ...config.antigravity,
         agents: [{ template: 'sentinel', name: 'sentinel', model: 'opus' }],
       },
     }));
@@ -410,8 +410,8 @@ describe('config', () => {
 
     writeFileSync(configPath, JSON.stringify({
       ...config,
-      agy: {
-        ...config.agy,
+      antigravity: {
+        ...config.antigravity,
         default_model: 'gemini-4-carbon',
         build_thinking: 'xhigh',
       },
