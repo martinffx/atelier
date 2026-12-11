@@ -2,19 +2,19 @@ import { writeFileSync, mkdirSync, readFileSync, rmSync, rmdirSync, existsSync, 
 import { dirname, join } from 'path';
 import type inquirer from 'inquirer';
 import { readTemplate } from '../utils/templates.js';
-import type { AgentName, AgyConfig, FileEntry, HarnessAdapter, HarnessSection, Provider } from '../types.js';
+import type { AgentName, AntigravityConfig, FileEntry, HarnessAdapter, HarnessSection, Provider } from '../types.js';
 import { FileWriteError, HarnessConfigError } from '../utils/errors.js';
 import { shortPath } from '../services/paths.js';
-import { AGY_AGENT_MODELS, AgyConfigSchema } from '../utils/schemas.js';
-import { defaultThinking, type Thinking } from '../utils/thinking.js';
+import { ANTIGRAVITY_AGENT_MODELS, AntigravityConfigSchema } from '../utils/schemas.js';
+import { defaultThinking, thinkingChoices, type Thinking } from '../utils/thinking.js';
 import { modelSource, promptThinking } from '../services/prompt.js';
 import { AGENT_NAMES } from '../constants.js';
 
-type AgyAgentModel = typeof AGY_AGENT_MODELS[number];
+type AntigravityAgentModel = typeof ANTIGRAVITY_AGENT_MODELS[number];
 
-const AGY_SCHEMA_URL = 'https://antigravity.google/schemas/v1/settings.json';
+const ANTIGRAVITY_SCHEMA_URL = 'https://antigravity.google/schemas/v1/settings.json';
 
-const AGY_MODELS = [
+const ANTIGRAVITY_MODELS = [
   'gemini-4-neon',
   'gemini-4-carbon',
   'gemini-4-hydrogen',
@@ -23,13 +23,20 @@ const AGY_MODELS = [
   'gemini-pro-orchestrator-argon',
 ] as const;
 
-const DEFAULT_SESSION_MODEL = 'gemini-4-neon';
+const DEFAULT_SESSION_MODEL = 'gemini-pro-orchestrator-neon';
 
-const DEFAULT_AGENT_MODELS: Record<AgentName, AgyAgentModel> = {
+const DEFAULT_AGENT_MODELS: Record<AgentName, AntigravityAgentModel> = {
   sentinel: 'flash_lite',
-  oracle: 'pro',
-  architect: 'flash',
+  oracle: 'inherit',
+  architect: 'pro',
   keymaker: 'flash',
+};
+
+const TIER_HINTS: Record<AntigravityAgentModel, string> = {
+  inherit: 'uses session model',
+  flash_lite: 'lightest tier (Antigravity-managed)',
+  flash: 'mid tier (Antigravity-managed)',
+  pro: 'high tier (Antigravity-managed)',
 };
 
 const WRITABLE_AGENTS: readonly string[] = ['keymaker'];
@@ -61,9 +68,9 @@ const settingsPathFor = (basePath: string): string => join(basePath, '.gemini', 
 const agentsDirFor = (basePath: string): string => join(basePath, '.gemini', 'config', 'agents');
 const agentPathsFor = (basePath: string): string[] => AGENT_NAMES.map(name => join(agentsDirFor(basePath), `${name}.md`));
 
-export const agyAdapter: HarnessAdapter = {
-  name: 'agy',
-  configSchema: AgyConfigSchema,
+export const antigravityAdapter: HarnessAdapter = {
+  name: 'antigravity',
+  configSchema: AntigravityConfigSchema,
   defaultSection,
   modelsForProvider,
   promptSection,
@@ -73,7 +80,7 @@ export const agyAdapter: HarnessAdapter = {
   remove,
 };
 
-function defaultSection(): AgyConfig {
+function defaultSection(): AntigravityConfig {
   return {
     provider: 'google',
     default_model: DEFAULT_SESSION_MODEL,
@@ -87,10 +94,10 @@ function defaultSection(): AgyConfig {
 }
 
 function modelsForProvider(_provider?: Provider): readonly string[] {
-  return [...AGY_MODELS];
+  return [...ANTIGRAVITY_MODELS];
 }
 
-function agyModelSource(saved?: string, recommended?: string) {
+function antigravityModelSource(saved?: string, recommended?: string) {
   const base = modelSource(modelsForProvider(), saved, recommended);
   return (term?: string) => {
     const trimmed = term?.trim();
@@ -103,9 +110,9 @@ function agyModelSource(saved?: string, recommended?: string) {
 }
 
 async function promptSection(prompt: typeof inquirer, section: HarnessSection): Promise<HarnessSection> {
-  const previous = section as AgyConfig;
+  const previous = section as AntigravityConfig;
   const defaults = defaultSection();
-  const result: AgyConfig = {
+  const result: AntigravityConfig = {
     provider: previous.provider ?? defaults.provider,
     default_model: previous.default_model,
     build_thinking: previous.build_thinking,
@@ -116,36 +123,42 @@ async function promptSection(prompt: typeof inquirer, section: HarnessSection): 
     type: 'search',
     name: 'default_model',
     message: 'Select default model',
-    source: agyModelSource(previous.default_model, defaults.default_model),
+    source: antigravityModelSource(previous.default_model, defaults.default_model),
   }]);
   result.default_model = sessionAnswer.default_model || previous.default_model || defaults.default_model;
 
-  await promptThinking(prompt, [{
-    name: 'build_thinking',
-    role: 'session',
-    label: 'session',
-    model: result.default_model,
-    oldModel: previous.default_model,
-    saved: previous.build_thinking,
-    session: true,
-    set: value => { result.build_thinking = value; },
-  }], 'agy');
+  if (thinkingChoices('antigravity', result.default_model, true).length > 1) {
+    await promptThinking(prompt, [{
+      name: 'build_thinking',
+      role: 'session',
+      label: 'session',
+      model: result.default_model,
+      oldModel: previous.default_model,
+      saved: previous.build_thinking,
+      session: true,
+      set: value => { result.build_thinking = value; },
+    }], 'antigravity');
+  } else {
+    result.build_thinking = 'default';
+  }
 
-  const agents: AgyConfig['agents'] = [];
+  const agents: AntigravityConfig['agents'] = [];
   for (const name of AGENT_NAMES) {
     const old = previous.agents?.find(a => a.name === name);
     const roleDefault = DEFAULT_AGENT_MODELS[name];
     const answer = await prompt.prompt([{
       type: 'list',
       name,
-      message: `Select model for ${name}`,
-      choices: AGY_AGENT_MODELS.map(value => ({
-        name: value === roleDefault ? `${value} (recommended)` : value,
+      message: `Select model tier for ${name}`,
+      choices: ANTIGRAVITY_AGENT_MODELS.map(value => ({
+        name: value === roleDefault
+          ? `${value} (recommended) — ${TIER_HINTS[value]}`
+          : `${value} — ${TIER_HINTS[value]}`,
         value,
       })),
       default: old?.model ?? roleDefault,
     }]);
-    agents.push({ template: name, name, model: (answer[name] || old?.model || roleDefault) as AgyAgentModel });
+    agents.push({ template: name, name, model: (answer[name] || old?.model || roleDefault) as AntigravityAgentModel });
   }
   result.agents = agents;
   return result;
@@ -160,7 +173,7 @@ function formatSessionModel(model: string, thinking?: Thinking): string {
   return FIXED_MODEL_LABELS[model] ?? model;
 }
 
-function renderAgentFile(name: AgentName, templateName: AgentName, model: AgyAgentModel, description: string, body: string): string {
+function renderAgentFile(name: AgentName, templateName: AgentName, model: AntigravityAgentModel, description: string, body: string): string {
   const isWritable = WRITABLE_AGENTS.includes(templateName);
   const tools = isWritable ? WRITABLE_TOOLS : READ_ONLY_TOOLS;
   const lines = [
@@ -179,7 +192,7 @@ function renderAgentFile(name: AgentName, templateName: AgentName, model: AgyAge
 }
 
 function installAgents(section: HarnessSection, basePath: string): void {
-  const config = AgyConfigSchema.parse(section);
+  const config = AntigravityConfigSchema.parse(section);
   const agentsDir = agentsDirFor(basePath);
 
   try {
@@ -202,14 +215,14 @@ function installAgents(section: HarnessSection, basePath: string): void {
 }
 
 function mergeHarnessConfig(section: HarnessSection, basePath: string): void {
-  const config = AgyConfigSchema.parse(section);
+  const config = AntigravityConfigSchema.parse(section);
   const settingsPath = settingsPathFor(basePath);
   const isNew = !existsSync(settingsPath);
   const existing = isNew ? {} : readSettingsJson(settingsPath);
 
   const settings: Record<string, unknown> = {
     ...existing,
-    $schema: AGY_SCHEMA_URL,
+    $schema: ANTIGRAVITY_SCHEMA_URL,
     model: formatSessionModel(config.default_model, config.build_thinking),
   };
 
@@ -259,7 +272,7 @@ function removeAtelierSettings(settingsPath: string): void {
   if (!existsSync(settingsPath)) return;
 
   const content = readSettingsJson(settingsPath);
-  if (content.$schema === AGY_SCHEMA_URL) delete content.$schema;
+  if (content.$schema === ANTIGRAVITY_SCHEMA_URL) delete content.$schema;
   delete content.model;
 
   try {

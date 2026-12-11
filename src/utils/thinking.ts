@@ -7,7 +7,7 @@ export type Thinking = typeof THINKING_LEVELS[number];
 
 // Unknown/custom models remain usable without guessing their capabilities.
 export function thinkingChoices(harness: Harness, model: string, session = false): Thinking[] {
-  if (harness === 'agy') {
+  if (harness === 'antigravity') {
     if (model === 'gemini-4-neon' || model === 'gemini-4-hydrogen') return ['default', 'low', 'medium', 'high', 'xhigh'];
     if (model === 'gemini-4-carbon') return ['default', 'low', 'medium', 'high'];
     return ['default'];

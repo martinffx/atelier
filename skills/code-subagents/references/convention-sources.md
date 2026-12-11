@@ -20,7 +20,7 @@ Instruction files that apply to every repository. Read those that exist for the 
 | Claude Code | `~/.claude/CLAUDE.md` |
 | Codex | `~/.codex/AGENTS.md` |
 | OpenCode | `~/.config/opencode/AGENTS.md` |
-| Antigravity (agy) | `~/.gemini/AGENTS.md`, `~/.gemini/config/AGENTS.md` |
+| Antigravity | `~/.gemini/AGENTS.md`, `~/.gemini/config/AGENTS.md` |
 
 ## Skills
 

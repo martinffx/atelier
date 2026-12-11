@@ -3,12 +3,12 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, rmSync
 import { tmpdir } from 'os';
 import { join } from 'path';
 import matter from 'gray-matter';
-import { agyAdapter } from './agy.js';
-import { AGY_AGENT_MODELS } from '../utils/schemas.js';
+import { antigravityAdapter } from './antigravity.js';
+import { ANTIGRAVITY_AGENT_MODELS } from '../utils/schemas.js';
 import { FileWriteError, HarnessConfigError } from '../utils/errors.js';
 import { readTemplate } from '../utils/templates.js';
 import { AGENT_NAMES } from '../constants.js';
-import type { AgyConfig } from '../types.js';
+import type { AntigravityConfig } from '../types.js';
 import type { Thinking } from '../utils/thinking.js';
 
 type Prompter = typeof import('inquirer').default;
@@ -34,13 +34,13 @@ function scriptedPrompt(overrides: Record<string, unknown> = {}) {
   return { prompt, batches };
 }
 
-const section = (): AgyConfig => agyAdapter.defaultSection() as AgyConfig;
+const section = (): AntigravityConfig => antigravityAdapter.defaultSection() as AntigravityConfig;
 
-describe('agy adapter', () => {
+describe('antigravity adapter', () => {
   let basePath: string;
 
   beforeEach(() => {
-    basePath = mkdtempSync(join(tmpdir(), 'atelier-agy-'));
+    basePath = mkdtempSync(join(tmpdir(), 'atelier-antigravity-'));
   });
 
   afterEach(() => {
@@ -53,13 +53,13 @@ describe('agy adapter', () => {
   it('defaultSection returns google defaults without plan or per-agent thinking', () => {
     const defaults = section();
     expect(defaults.provider).toBe('google');
-    expect(defaults.default_model).toBe('gemini-4-neon');
-    expect(defaults.build_thinking).toBe('medium');
+    expect(defaults.default_model).toBe('gemini-pro-orchestrator-neon');
+    expect(defaults.build_thinking).toBe('default');
     expect('plan_thinking' in defaults).toBe(false);
     expect(defaults.agents).toEqual([
       { template: 'sentinel', name: 'sentinel', model: 'flash_lite' },
-      { template: 'oracle', name: 'oracle', model: 'pro' },
-      { template: 'architect', name: 'architect', model: 'flash' },
+      { template: 'oracle', name: 'oracle', model: 'inherit' },
+      { template: 'architect', name: 'architect', model: 'pro' },
       { template: 'keymaker', name: 'keymaker', model: 'flash' },
     ]);
     for (const agent of defaults.agents) {
@@ -67,8 +67,8 @@ describe('agy adapter', () => {
     }
   });
 
-  it('modelsForProvider returns the Gemini agy catalog', () => {
-    expect(agyAdapter.modelsForProvider()).toEqual([
+  it('modelsForProvider returns the Gemini Antigravity catalog', () => {
+    expect(antigravityAdapter.modelsForProvider()).toEqual([
       'gemini-4-neon',
       'gemini-4-carbon',
       'gemini-4-hydrogen',
@@ -79,9 +79,52 @@ describe('agy adapter', () => {
   });
 
   describe('promptSection', () => {
-    it('asks session model, session thinking, then 4-item tier lists in order without per-agent thinking', async () => {
+    it('asks session model, skips thinking for Orchestrator default, then 4-item tier lists in order without per-agent thinking', async () => {
       const { prompt, batches } = scriptedPrompt();
-      const result = await agyAdapter.promptSection(prompt, section()) as AgyConfig;
+      const result = await antigravityAdapter.promptSection(prompt, section()) as AntigravityConfig;
+      const questions = batches.flat();
+
+      expect(questions.map(q => q.name)).toEqual([
+        'default_model',
+        'sentinel',
+        'oracle',
+        'architect',
+        'keymaker',
+      ]);
+
+      expect(questions[0].type).toBe('search');
+
+      const expectedDefaults: Record<string, string> = {
+        sentinel: 'flash_lite',
+        oracle: 'inherit',
+        architect: 'pro',
+        keymaker: 'flash',
+      };
+      const tierHints: Record<string, string> = {
+        inherit: 'uses session model',
+        flash_lite: 'lightest tier (Antigravity-managed)',
+        flash: 'mid tier (Antigravity-managed)',
+        pro: 'high tier (Antigravity-managed)',
+      };
+      for (const name of AGENT_NAMES) {
+        const q = questions.find(item => item.name === name);
+        expect(q.type).toBe('list');
+        expect(q.message).toBe(`Select model tier for ${name}`);
+        expect(q.default).toBe(expectedDefaults[name]);
+        expect(q.choices).toEqual(ANTIGRAVITY_AGENT_MODELS.map(value => ({
+          name: value === expectedDefaults[name]
+            ? `${value} (recommended) — ${tierHints[value]}`
+            : `${value} — ${tierHints[value]}`,
+          value,
+        })));
+      }
+
+      expect(result).toEqual(section());
+    });
+
+    it('prompts build_thinking when an adjustable session model is selected', async () => {
+      const { prompt, batches } = scriptedPrompt({ default_model: 'gemini-4-neon' });
+      const result = await antigravityAdapter.promptSection(prompt, section()) as AntigravityConfig;
       const questions = batches.flat();
 
       expect(questions.map(q => q.name)).toEqual([
@@ -92,33 +135,35 @@ describe('agy adapter', () => {
         'architect',
         'keymaker',
       ]);
-
-      expect(questions[0].type).toBe('search');
       expect(questions[1].type).toBe('list');
       expect(questions[1].message).toBe('Select thinking for session (gemini-4-neon)');
       expect(questions[1].default).toBe('medium');
+      expect(result.default_model).toBe('gemini-4-neon');
+      expect(result.build_thinking).toBe('medium');
+    });
 
-      const expectedDefaults: Record<string, string> = {
-        sentinel: 'flash_lite',
-        oracle: 'pro',
-        architect: 'flash',
-        keymaker: 'flash',
+    it('skips build_thinking and resets it to default when switching to an Orchestrator model', async () => {
+      const saved: AntigravityConfig = {
+        ...section(),
+        default_model: 'gemini-4-neon',
+        build_thinking: 'high',
       };
-      for (const name of AGENT_NAMES) {
-        const q = questions.find(item => item.name === name);
-        expect(q.type).toBe('list');
-        expect(q.default).toBe(expectedDefaults[name]);
-        expect(q.choices).toEqual(AGY_AGENT_MODELS.map(value => ({
-          name: value === expectedDefaults[name] ? `${value} (recommended)` : value,
-          value,
-        })));
-      }
+      const { prompt, batches } = scriptedPrompt({ default_model: 'gemini-pro-orchestrator-neon' });
+      const result = await antigravityAdapter.promptSection(prompt, saved) as AntigravityConfig;
 
-      expect(result).toEqual(section());
+      expect(batches.flat().map(q => q.name)).toEqual([
+        'default_model',
+        'sentinel',
+        'oracle',
+        'architect',
+        'keymaker',
+      ]);
+      expect(result.default_model).toBe('gemini-pro-orchestrator-neon');
+      expect(result.build_thinking).toBe('default');
     });
 
     it('preselects saved selections while marking defaults recommended', async () => {
-      const saved: AgyConfig = {
+      const saved: AntigravityConfig = {
         provider: 'google',
         default_model: 'gemini-4-carbon',
         build_thinking: 'high',
@@ -130,13 +175,22 @@ describe('agy adapter', () => {
         ],
       };
       const { prompt, batches } = scriptedPrompt();
-      const result = await agyAdapter.promptSection(prompt, saved) as AgyConfig;
+      const result = await antigravityAdapter.promptSection(prompt, saved) as AntigravityConfig;
       const qs = batches.flat();
 
       const sessionChoices = await qs[0].source(undefined);
       expect(sessionChoices[0]).toEqual({ name: 'gemini-4-carbon', value: 'gemini-4-carbon' });
-      expect(sessionChoices.find((c: any) => c.value === 'gemini-4-neon').name).toBe('gemini-4-neon (recommended)');
+      expect(sessionChoices.find((c: any) => c.value === 'gemini-pro-orchestrator-neon').name).toBe('gemini-pro-orchestrator-neon (recommended)');
 
+      expect(qs.map(q => q.name)).toEqual([
+        'default_model',
+        'build_thinking',
+        'sentinel',
+        'oracle',
+        'architect',
+        'keymaker',
+      ]);
+      expect(qs[1].message).toBe('Select thinking for session (gemini-4-carbon)');
       expect(qs[1].default).toBe('high');
       expect(qs.find(q => q.name === 'sentinel').default).toBe('inherit');
       expect(qs.find(q => q.name === 'oracle').default).toBe('flash');
@@ -147,7 +201,7 @@ describe('agy adapter', () => {
 
     it('supports interactive custom model entry without duplicating exact matches', async () => {
       const { prompt, batches } = scriptedPrompt({ default_model: 'Claude Opus 5.5 (High)' });
-      const result = await agyAdapter.promptSection(prompt, section()) as AgyConfig;
+      const result = await antigravityAdapter.promptSection(prompt, section()) as AntigravityConfig;
       const sessionQ = batches.flat().find(q => q.name === 'default_model');
 
       // Empty or whitespace input preserves catalog with no custom option
@@ -155,21 +209,21 @@ describe('agy adapter', () => {
       expect((await sessionQ.source('   ')).some((c: any) => c.name.startsWith('Use custom:'))).toBe(false);
 
       // Exact match (case-insensitive or with trailing (recommended)) does not append custom option
-      expect(await sessionQ.source('gemini-4-neon')).toEqual([
-        { name: 'gemini-4-neon (recommended)', value: 'gemini-4-neon' },
+      expect(await sessionQ.source('gemini-pro-orchestrator-neon')).toEqual([
+        { name: 'gemini-pro-orchestrator-neon (recommended)', value: 'gemini-pro-orchestrator-neon' },
       ]);
-      expect(await sessionQ.source('GEMINI-4-NEON')).toEqual([
-        { name: 'gemini-4-neon (recommended)', value: 'gemini-4-neon' },
+      expect(await sessionQ.source('GEMINI-PRO-ORCHESTRATOR-NEON')).toEqual([
+        { name: 'gemini-pro-orchestrator-neon (recommended)', value: 'gemini-pro-orchestrator-neon' },
       ]);
-      expect(await sessionQ.source('gemini-4-neon (recommended)')).toEqual([
-        { name: 'gemini-4-neon (recommended)', value: 'gemini-4-neon' },
+      expect(await sessionQ.source('gemini-pro-orchestrator-neon (recommended)')).toEqual([
+        { name: 'gemini-pro-orchestrator-neon (recommended)', value: 'gemini-pro-orchestrator-neon' },
       ]);
 
       // Partial substring match appends custom option after matches
       const partial = await sessionQ.source('neon');
       expect(partial.map((c: any) => c.value)).toEqual([
-        'gemini-4-neon',
         'gemini-pro-orchestrator-neon',
+        'gemini-4-neon',
         'neon',
       ]);
       expect(partial.at(-1)).toEqual({ name: 'Use custom: neon', value: 'neon' });
@@ -184,13 +238,13 @@ describe('agy adapter', () => {
     });
 
     it('preserves a saved custom session model across updates', async () => {
-      const saved: AgyConfig = {
+      const saved: AntigravityConfig = {
         ...section(),
         default_model: 'Claude Opus 5.5 (High)',
         build_thinking: 'default',
       };
       const { prompt, batches } = scriptedPrompt();
-      const result = await agyAdapter.promptSection(prompt, saved) as AgyConfig;
+      const result = await antigravityAdapter.promptSection(prompt, saved) as AntigravityConfig;
       const sessionQ = batches.flat().find(q => q.name === 'default_model');
 
       const choices = await sessionQ.source(undefined);
@@ -203,7 +257,7 @@ describe('agy adapter', () => {
     });
 
     it('handles partial configs, omitted answers, and does not mutate input', async () => {
-      const original: AgyConfig = {
+      const original: AntigravityConfig = {
         default_model: 'gemini-4-hydrogen',
         build_thinking: 'xhigh',
         agents: [
@@ -220,7 +274,7 @@ describe('agy adapter', () => {
         architect: 'pro',
         keymaker: undefined,
       });
-      const result = await agyAdapter.promptSection(prompt, original) as AgyConfig;
+      const result = await antigravityAdapter.promptSection(prompt, original) as AntigravityConfig;
 
       expect(original).toEqual(snapshot);
       expect(result.provider).toBe('google');
@@ -238,7 +292,7 @@ describe('agy adapter', () => {
   describe('installAgents', () => {
     it('writes four agent markdown files enforcing read-only vs write roles', () => {
       const cfg = section();
-      agyAdapter.installAgents(cfg, basePath);
+      antigravityAdapter.installAgents(cfg, basePath);
 
       for (const agent of cfg.agents) {
         const filePath = join(agentsDir(), `${agent.name}.md`);
@@ -270,7 +324,7 @@ describe('agy adapter', () => {
     it('wraps directory creation errors in FileWriteError', () => {
       mkdirSync(join(basePath, '.gemini', 'config'), { recursive: true });
       writeFileSync(agentsDir(), 'blocking file');
-      expect(() => agyAdapter.installAgents(section(), basePath)).toThrow(FileWriteError);
+      expect(() => antigravityAdapter.installAgents(section(), basePath)).toThrow(FileWriteError);
     });
   });
 
@@ -305,12 +359,12 @@ describe('agy adapter', () => {
 
     for (const [model, thinking, expectedLabel] of labelCases) {
       it(`formats ${model} (${thinking ?? 'undefined'}) as "${expectedLabel}"`, () => {
-        const cfg: AgyConfig = {
+        const cfg: AntigravityConfig = {
           ...section(),
           default_model: model,
           build_thinking: thinking,
         };
-        agyAdapter.mergeHarnessConfig(cfg, basePath);
+        antigravityAdapter.mergeHarnessConfig(cfg, basePath);
         const written = JSON.parse(readFileSync(settingsFile(), 'utf-8'));
         expect(written.$schema).toBe('https://antigravity.google/schemas/v1/settings.json');
         expect(written.model).toBe(expectedLabel);
@@ -324,9 +378,9 @@ describe('agy adapter', () => {
         JSON.stringify({ trustedWorkspaces: ['/repo'], agentMode: 'default' }, null, 2),
       );
 
-      agyAdapter.mergeHarnessConfig(section(), basePath);
+      antigravityAdapter.mergeHarnessConfig(section(), basePath);
       const first = readFileSync(settingsFile(), 'utf-8');
-      agyAdapter.mergeHarnessConfig(section(), basePath);
+      antigravityAdapter.mergeHarnessConfig(section(), basePath);
       const second = readFileSync(settingsFile(), 'utf-8');
 
       expect(second).toBe(first);
@@ -334,7 +388,7 @@ describe('agy adapter', () => {
         trustedWorkspaces: ['/repo'],
         agentMode: 'default',
         $schema: 'https://antigravity.google/schemas/v1/settings.json',
-        model: 'Gemini 4 Neon (Medium)',
+        model: 'Orchestrator (Neon)',
       });
     });
 
@@ -342,14 +396,14 @@ describe('agy adapter', () => {
       mkdirSync(join(basePath, '.gemini', 'antigravity-cli'), { recursive: true });
       for (const bad of ['not valid json', 'null', '[]', '"string"', '42']) {
         writeFileSync(settingsFile(), bad);
-        expect(() => agyAdapter.mergeHarnessConfig(section(), basePath)).toThrow(HarnessConfigError);
+        expect(() => antigravityAdapter.mergeHarnessConfig(section(), basePath)).toThrow(HarnessConfigError);
       }
     });
   });
 
   describe('fileList and remove', () => {
     it('fileList reports the canonical 5 managed files', () => {
-      const before = agyAdapter.fileList(basePath);
+      const before = antigravityAdapter.fileList(basePath);
       expect(before.map(f => f.path)).toEqual([
         settingsFile(),
         join(agentsDir(), 'sentinel.md'),
@@ -359,19 +413,19 @@ describe('agy adapter', () => {
       ]);
       expect(before.every(f => !f.exists)).toBe(true);
 
-      agyAdapter.mergeHarnessConfig(section(), basePath);
-      agyAdapter.installAgents(section(), basePath);
+      antigravityAdapter.mergeHarnessConfig(section(), basePath);
+      antigravityAdapter.installAgents(section(), basePath);
 
-      const after = agyAdapter.fileList(basePath);
+      const after = antigravityAdapter.fileList(basePath);
       expect(after.every(f => f.exists)).toBe(true);
     });
 
     it('remove deletes Atelier files and empty agents dir while leaving .gemini intact', () => {
       const cfg = section();
-      agyAdapter.mergeHarnessConfig(cfg, basePath);
-      agyAdapter.installAgents(cfg, basePath);
+      antigravityAdapter.mergeHarnessConfig(cfg, basePath);
+      antigravityAdapter.installAgents(cfg, basePath);
 
-      agyAdapter.remove(cfg, basePath);
+      antigravityAdapter.remove(cfg, basePath);
 
       for (const name of AGENT_NAMES) {
         expect(existsSync(join(agentsDir(), `${name}.md`))).toBe(false);
@@ -384,19 +438,19 @@ describe('agy adapter', () => {
 
     it('remove preserves custom agents, unrelated settings keys, and non-Atelier $schema', () => {
       const cfg = section();
-      agyAdapter.mergeHarnessConfig(cfg, basePath);
-      agyAdapter.installAgents(cfg, basePath);
+      antigravityAdapter.mergeHarnessConfig(cfg, basePath);
+      antigravityAdapter.installAgents(cfg, basePath);
 
       const customAgent = join(agentsDir(), 'custom.md');
       writeFileSync(customAgent, '# custom agent');
 
       writeFileSync(settingsFile(), JSON.stringify({
         $schema: 'https://example.com/custom-schema.json',
-        model: 'Gemini 4 Neon (Medium)',
+        model: 'Orchestrator (Neon)',
         trustedWorkspaces: ['/repo'],
       }, null, 2));
 
-      agyAdapter.remove(cfg, basePath);
+      antigravityAdapter.remove(cfg, basePath);
 
       expect(existsSync(customAgent)).toBe(true);
       expect(existsSync(agentsDir())).toBe(true);
@@ -410,15 +464,15 @@ describe('agy adapter', () => {
 
     it('remove strips Atelier $schema while keeping user keys, and deletes all 4 managed agents even for a partial section', () => {
       const cfg = section();
-      agyAdapter.mergeHarnessConfig(cfg, basePath);
-      agyAdapter.installAgents(cfg, basePath);
+      antigravityAdapter.mergeHarnessConfig(cfg, basePath);
+      antigravityAdapter.installAgents(cfg, basePath);
 
       const content = JSON.parse(readFileSync(settingsFile(), 'utf-8'));
       content.trustedWorkspaces = ['/repo'];
       writeFileSync(settingsFile(), JSON.stringify(content, null, 2));
 
-      const partial: AgyConfig = { ...cfg, agents: [cfg.agents[0]] };
-      agyAdapter.remove(partial, basePath);
+      const partial: AntigravityConfig = { ...cfg, agents: [cfg.agents[0]] };
+      antigravityAdapter.remove(partial, basePath);
 
       for (const name of AGENT_NAMES) {
         expect(existsSync(join(agentsDir(), `${name}.md`))).toBe(false);
@@ -430,14 +484,14 @@ describe('agy adapter', () => {
     });
 
     it('remove is a no-op when files do not exist', () => {
-      expect(() => agyAdapter.remove(section(), basePath)).not.toThrow();
+      expect(() => antigravityAdapter.remove(section(), basePath)).not.toThrow();
     });
 
     it('remove throws HarnessConfigError on malformed or non-object settings.json', () => {
       mkdirSync(join(basePath, '.gemini', 'antigravity-cli'), { recursive: true });
       for (const bad of ['{broken', 'null', '[1, 2]', '"text"']) {
         writeFileSync(settingsFile(), bad);
-        expect(() => agyAdapter.remove(section(), basePath)).toThrow(HarnessConfigError);
+        expect(() => antigravityAdapter.remove(section(), basePath)).toThrow(HarnessConfigError);
       }
     });
   });

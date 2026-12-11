@@ -2,11 +2,11 @@ import { registerAdapter } from '../registry.js';
 import { claudeAdapter } from './claude.js';
 import { opencodeAdapter } from './opencode.js';
 import { codexAdapter } from './codex.js';
-import { agyAdapter } from './agy.js';
+import { antigravityAdapter } from './antigravity.js';
 
 registerAdapter(claudeAdapter);
 registerAdapter(opencodeAdapter);
 registerAdapter(codexAdapter);
-registerAdapter(agyAdapter);
+registerAdapter(antigravityAdapter);
 
-export { claudeAdapter, opencodeAdapter, codexAdapter, agyAdapter };
+export { claudeAdapter, opencodeAdapter, codexAdapter, antigravityAdapter };
