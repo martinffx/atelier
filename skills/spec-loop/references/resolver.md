@@ -1,7 +1,8 @@
 # Resolver
 
-Read this when spec-loop needs an answer it would otherwise ask the human for: an implementer
-returns BLOCKED, or `code-review rs` asks a question during Finish.
+Read this when spec-loop needs an answer it would otherwise ask the human for: any question a
+skill or subagent would put to the human after Start, including a BLOCKED implementer, a
+`code-review rs` question, and the Finish Follow-up pass.
 
 The human's usual move at these points is to grill the contradiction and take the recommended
 answer. The Resolver does that in a fresh subagent, so the run keeps going and the agent that hit
@@ -30,6 +31,7 @@ Return:
 - Why: one or two lines of evidence (file:line, design section)
 - Bounds: in or out, naming the bound it crosses if out
 - For an rs question: the rs option chosen, and for a non-fix, the review-decision: comment text
+- For a Follow-up item: fix (as an instruction an implementer can follow) or leave (with reason)
 ```
 
 ## Bounds
@@ -58,7 +60,7 @@ unblocked, so the human can review every Unattended Decision in one place:
 
 - **Answer:** <what was done>
 - **Why:** <evidence>
-- **Source:** Loop batch <n> | Finish review round <n>
+- **Source:** Loop batch <n> | Finish review round <n> | Finish follow-up pass
 ```
 
 When an answer makes `plan.json` wrong for a resumed run (for example a stale path), the

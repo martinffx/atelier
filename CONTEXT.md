@@ -176,7 +176,7 @@ _Avoid_: priority, category
 
 **Resolver**
 
-A prompt persona in spec-loop that grills a contradiction or an rs question against `design.md`, `plan.json` and the code, and returns the recommended answer and whether it is within bounds. It answers in the human's place during an unattended run. Not an agent type.
+A prompt persona in spec-loop that grills a contradiction, an rs question or a leftover follow-up against `design.md`, `plan.json` and the code, and returns the recommended answer and whether it is within bounds. It answers in the human's place during an unattended run. Not an agent type.
 
 _Avoid_: arbiter, decider
 
