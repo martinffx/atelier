@@ -114,8 +114,8 @@ describe('init', () => {
     expect(config.antigravity.build_thinking).toBe('default');
     expect(config.antigravity.agents).toEqual([
       { template: 'sentinel', name: 'sentinel', model: 'flash_lite' },
-      { template: 'oracle', name: 'oracle', model: 'inherit' },
-      { template: 'architect', name: 'architect', model: 'pro' },
+      { template: 'oracle', name: 'oracle', model: 'pro' },
+      { template: 'architect', name: 'architect', model: 'inherit' },
       { template: 'keymaker', name: 'keymaker', model: 'flash' },
     ]);
 
