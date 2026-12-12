@@ -27,8 +27,8 @@ const DEFAULT_SESSION_MODEL = 'gemini-pro-orchestrator-neon';
 
 const DEFAULT_AGENT_MODELS: Record<AgentName, AntigravityAgentModel> = {
   sentinel: 'flash_lite',
-  oracle: 'inherit',
-  architect: 'pro',
+  oracle: 'pro',
+  architect: 'inherit',
   keymaker: 'flash',
 };
 

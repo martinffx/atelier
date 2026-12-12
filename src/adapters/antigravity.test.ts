@@ -58,8 +58,8 @@ describe('antigravity adapter', () => {
     expect('plan_thinking' in defaults).toBe(false);
     expect(defaults.agents).toEqual([
       { template: 'sentinel', name: 'sentinel', model: 'flash_lite' },
-      { template: 'oracle', name: 'oracle', model: 'inherit' },
-      { template: 'architect', name: 'architect', model: 'pro' },
+      { template: 'oracle', name: 'oracle', model: 'pro' },
+      { template: 'architect', name: 'architect', model: 'inherit' },
       { template: 'keymaker', name: 'keymaker', model: 'flash' },
     ]);
     for (const agent of defaults.agents) {
@@ -96,8 +96,8 @@ describe('antigravity adapter', () => {
 
       const expectedDefaults: Record<string, string> = {
         sentinel: 'flash_lite',
-        oracle: 'inherit',
-        architect: 'pro',
+        oracle: 'pro',
+        architect: 'inherit',
         keymaker: 'flash',
       };
       const tierHints: Record<string, string> = {

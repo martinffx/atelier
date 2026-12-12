@@ -134,7 +134,7 @@ New configurations use the following defaults (December 2026). Each entry is **m
 | OpenCode / Go | DeepSeek V4.1 Flash / low | MiMo V2.6 Pro / on | GLM 5.3 / high | DeepSeek V4.1 Flash / high | Kimi K3.1 Pro / low | Kimi K3.1 Pro / high |
 | OpenCode / OpenRouter | DeepSeek V4.1 Flash (1017) / low | Gemini 4 Neon / high | Gemini 4 Hydrogen / high | DeepSeek V4.1 Flash (1017) / high | Gemini 4 Neon / medium | Gemini 4 Neon / high |
 | OpenCode / Google | Gemini 3.5 Flash Lite / low | Gemini 4 Neon / high | Gemini 4 Hydrogen / high | Gemini 4 Hydrogen / high | Gemini 4 Neon / medium | Gemini 4 Neon / high |
-| Antigravity | flash_lite / — | inherit / — | pro / — | flash / — | Orchestrator (Neon) / default | Orchestrator (Neon) / default (one session level) |
+| Antigravity | flash_lite / — | pro / — | inherit / — | flash / — | Orchestrator (Neon) / default | Orchestrator (Neon) / default (one session level) |
 
 Sentinel favors inexpensive reconnaissance. Oracle needs requirements synthesis and judgment; Architect handles design and routine review on the build tier, so only high-stakes analysis pays for the strongest model. Keymaker balances capability and execution cost. The session model drives the main conversation. These are starting configurations, informed by [Artificial Analysis](https://artificialanalysis.ai/models), rather than measured winners for Atelier's specific roles. Benchmark effort levels and provider speeds may differ from these defaults.
 
