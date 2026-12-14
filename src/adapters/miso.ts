@@ -15,8 +15,8 @@ import { OPENAI_MODELS, OPENROUTER_MODELS, OPENAI_DEFAULTS, OPENROUTER_DEFAULTS 
 type MisoProvider = MisoConfig['provider'];
 
 const MISO_PROVIDERS: ProviderChoice[] = [
-  { name: 'OpenAI', value: 'openai' },
   { name: 'OpenRouter', value: 'openrouter' },
+  { name: 'OpenAI', value: 'openai' },
 ];
 
 const PROVIDER_MODELS: Record<MisoProvider, readonly string[]> = {
@@ -52,7 +52,7 @@ export const misoAdapter: HarnessAdapter = {
 
 function defaultSection(provider?: Provider): MisoConfig {
   const existing = readExistingToml(configPathFor(getGlobalMisoDir()));
-  const selected: MisoProvider = provider === 'openrouter' || provider === 'openai' ? provider : providerOf(existing.model) ?? 'openai';
+  const selected: MisoProvider = provider === 'openrouter' || provider === 'openai' ? provider : providerOf(existing.model) ?? 'openrouter';
   const defaults = DEFAULT_MODELS[selected];
   return seedFromToml({
     provider: selected,
@@ -81,7 +81,7 @@ function seedFromToml(section: MisoConfig, existing: Record<string, unknown>): M
 }
 
 function modelsForProvider(provider?: Provider): readonly string[] {
-  return [...PROVIDER_MODELS[provider === 'openrouter' ? 'openrouter' : 'openai']];
+  return [...PROVIDER_MODELS[provider === 'openai' ? 'openai' : 'openrouter']];
 }
 
 async function promptSection(prompt: typeof inquirer, section: HarnessSection): Promise<HarnessSection> {
