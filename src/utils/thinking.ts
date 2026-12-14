@@ -5,8 +5,17 @@ import { InvalidConfigError } from './errors.js';
 export const THINKING_LEVELS = ['default', 'off', 'on', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
 export type Thinking = typeof THINKING_LEVELS[number];
 
+// Miso accepts only these reasoning_effort values; `default` omits the key.
+const MISO_LEVELS: readonly Thinking[] = ['default', 'low', 'medium', 'high'];
+
 // Unknown/custom models remain usable without guessing their capabilities.
 export function thinkingChoices(harness: Harness, model: string, session = false): Thinking[] {
+  // Miso shares OpenCode's model rows, narrowed to the levels Miso accepts.
+  if (harness === 'miso') return modelThinkingChoices('opencode', model, session).filter(level => MISO_LEVELS.includes(level));
+  return modelThinkingChoices(harness, model, session);
+}
+
+function modelThinkingChoices(harness: Harness, model: string, session: boolean): Thinking[] {
   if (harness === 'antigravity') {
     if (model === 'gemini-4-neon' || model === 'gemini-4-hydrogen') return ['default', 'low', 'medium', 'high', 'xhigh'];
     if (model === 'gemini-4-carbon') return ['default', 'low', 'medium', 'high'];
@@ -89,9 +98,17 @@ export function recommendedThinking(model: string, slot: Slot): Thinking[] {
   return RECOMMENDED.find(([pattern]) => pattern.test(id))?.[1][index] ?? [];
 }
 
+// Recommendations a harness can express: Miso clamps xhigh/max to high and off/on to default.
+export function recommendedThinkingFor(harness: Harness, model: string, slot: Slot): Thinking[] {
+  const levels = recommendedThinking(model, slot);
+  if (harness !== 'miso') return levels;
+  const clamp = (level: Thinking): Thinking => level === 'xhigh' || level === 'max' ? 'high' : level === 'off' || level === 'on' ? 'default' : level;
+  return [...new Set(levels.map(clamp))];
+}
+
 // Thinking preselected for a fixed default section (not filtered by harness support). The model-switch path is prompt.ts, which filters by harness.
-export function defaultThinking(model: string, slot: Slot): Thinking {
-  return recommendedThinking(model, slot)[0] ?? 'default';
+export function defaultThinking(model: string, slot: Slot, harness?: Harness): Thinking {
+  return (harness ? recommendedThinkingFor(harness, model, slot) : recommendedThinking(model, slot))[0] ?? 'default';
 }
 
 // Kimi's and Beam's provider default is max, so a saved `default` there is replaced rather than kept.

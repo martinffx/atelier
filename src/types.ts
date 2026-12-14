@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import type inquirer from 'inquirer';
 import { AGENT_NAMES, Harness } from './constants.js';
-import { OPENCODE_PROVIDERS, SimpleConfigSchema, ClaudeConfigSchema, CodexConfigSchema, OpenCodeConfigSchema, AntigravityConfigSchema } from './utils/schemas.js';
+import { OPENCODE_PROVIDERS, SimpleConfigSchema, ClaudeConfigSchema, CodexConfigSchema, OpenCodeConfigSchema, AntigravityConfigSchema, MisoConfigSchema } from './utils/schemas.js';
 
 export type Harness = typeof Harness[number];
 export type AgentName = typeof AGENT_NAMES[number];
@@ -24,7 +24,9 @@ export type CodexConfig = z.infer<typeof CodexConfigSchema>;
 export type OpenCodeConfig = z.infer<typeof OpenCodeConfigSchema>;
 export type AntigravityConfig = z.infer<typeof AntigravityConfigSchema>;
 
-export type HarnessSection = SimpleConfig | ClaudeConfig | CodexConfig | OpenCodeConfig | AntigravityConfig;
+export type MisoConfig = z.infer<typeof MisoConfigSchema>;
+
+export type HarnessSection = SimpleConfig | ClaudeConfig | CodexConfig | OpenCodeConfig | AntigravityConfig | MisoConfig;
 
 export type AtelierConfig = {
   version: string;

@@ -23,6 +23,18 @@ describe('paths', () => {
     expect(resolveBasePath('antigravity')).toBe(homedir());
   });
 
+  it('resolveBasePath uses XDG_CONFIG_HOME/miso, else ~/.config/miso, for miso', () => {
+    const saved = process.env.XDG_CONFIG_HOME;
+    try {
+      delete process.env.XDG_CONFIG_HOME;
+      expect(resolveBasePath('miso')).toBe(join(homedir(), '.config', 'miso'));
+      process.env.XDG_CONFIG_HOME = '/tmp/xdg';
+      expect(resolveBasePath('miso')).toBe('/tmp/xdg/miso');
+    } finally {
+      if (saved === undefined) delete process.env.XDG_CONFIG_HOME; else process.env.XDG_CONFIG_HOME = saved;
+    }
+  });
+
   it('resolveBasePath uses global opencode dir for opencode', () => {
     expect(resolveBasePath('opencode')).toBe(getGlobalOpencodeDir());
   });
