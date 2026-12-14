@@ -225,13 +225,13 @@ describe('init', () => {
 
   test('throws when --yes is used without --harness', async () => {
     await expect(init({ yes: true })).rejects.toThrow(
-       '`--yes` requires `--harness` (claude, opencode, codex, or antigravity).'
+       '`--yes` requires `--harness` (claude, opencode, codex, antigravity, or miso).'
     );
   });
 
   test('throws when invalid --harness is provided', async () => {
     await expect(init({ harness: 'foobar' })).rejects.toThrow(
-       'Invalid harness "foobar". Must be claude, opencode, codex, or antigravity.'
+       'Invalid harness "foobar". Must be claude, opencode, codex, antigravity, or miso.'
     );
   });
 
