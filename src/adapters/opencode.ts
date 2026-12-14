@@ -9,6 +9,7 @@ import { shortPath, getGlobalOpencodeDir, resolveSkillsPath } from '../services/
 import { OpenCodeConfigSchema } from '../utils/schemas.js';
 import { defaultThinking, openCodeThinkingOptions, OPENCODE_THINKING_KEYS } from '../utils/thinking.js';
 import { openCodeModelProvider, openCodeModelSelector, openCodeUsesProvider } from '../utils/opencode-models.js';
+import { OPENAI_MODELS, OPENROUTER_MODELS, OPENAI_DEFAULTS, OPENROUTER_DEFAULTS } from './openai-compatible-catalog.js';
 import { promptForOpenCodeProvider, promptForOpenCodeModels, guardProvider } from '../services/prompt.js';
 
 const OPENCODE_PROVIDERS: { name: string; value: OpenCodeProvider }[] = [
@@ -44,21 +45,8 @@ const PROVIDER_MODELS: Record<OpenCodeProvider, readonly string[]> = {
     'us.anthropic.claude-opus-5-5', 'us.anthropic.claude-fable-5-2',
     'us.anthropic.claude-sonnet-5-5', 'us.anthropic.claude-haiku-5-5',
   ].map(id => `amazon-bedrock/${id}`),
-  openai: ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'].map(id => `openai/${id}`),
-  openrouter: [
-    'anthropic/claude-opus-5.6', 'anthropic/claude-fable-5.2', 'anthropic/claude-sonnet-5.6', 'anthropic/claude-haiku-5.5',
-    'openai/gpt-6.3-astra', 'openai/gpt-6.2-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6.1-sol', 'openai/gpt-6.1-terra', 'openai/gpt-6-astra', 'openai/gpt-6-sol', 'openai/gpt-6-luna',
-    'google/gemini-helium', 'google/gemini-4-argon', 'google/gemini-4-neon', 'google/gemini-4-hydrogen', 'google/gemini-4-carbon', 'google/gemini-3.8-flash',
-    'z-ai/glm-5.4', 'z-ai/glm-5.3', 'z-ai/glm-5.3-flash',
-    'moonshotai/kimi-k3.1-pro', 'moonshotai/kimi-k3',
-    'deepseek/deepseek-v4.1-flash-1214', 'deepseek/deepseek-v4.1-flash-1017', 'deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4-pro',
-    'x-ai/grok-4.7', 'minimax/minimax-m4', 'minimax/minimax-m3.1-flash', 'minimax/minimax-m3',
-    'qwen/qwen4-max', 'qwen/qwen3.8-flash', 'qwen/qwen3.8-max-0902', 'qwen/qwen3.8-max-prime', 'xiaomi/mimo-v2.6-pro', 'mistralai/mistral-large-4-0',
-    'thinkingmachines/inkling-2-small', 'thinkingmachines/inkling',
-    'nvidia/nemotron-3.5-super-vl', 'nvidia/nemotron-3.5-lightning',
-    'tencent/hy4', 'stepfun/step-5', 'inclusionai/ling-3.2-flash', 'inclusionai/ling-3.1-flash', 'reflection/beam-1.0-501b-a23b',
-    'meta/muse-spark-1.3', 'meta/muse-spark-open', 'meta/muse-wonder',
-  ].map(id => `openrouter/${id}`),
+  openai: OPENAI_MODELS,
+  openrouter: OPENROUTER_MODELS,
   google: ['gemini-helium', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].map(id => `google/${id}`),
   'claude-agent': ['haiku', 'sonnet', 'opus', 'fable', 'best'].map(id => `claude-agent/${id}`),
 };
@@ -81,16 +69,8 @@ const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_N
     keymaker: 'amazon-bedrock/us.anthropic.claude-sonnet-5-5',
     default: 'amazon-bedrock/us.anthropic.claude-opus-5-5',
   },
-  openai: {
-    sentinel: 'openai/gpt-6.1-terra', oracle: 'openai/gpt-6.3-astra', architect: 'openai/gpt-6.2-sol',
-    keymaker: 'openai/gpt-6.2-sol',
-    default: 'openai/gpt-6.2-sol',
-  },
-  openrouter: {
-    sentinel: 'openrouter/deepseek/deepseek-v4.1-flash-1214', oracle: 'openrouter/google/gemini-4-neon', architect: 'openrouter/google/gemini-4-hydrogen',
-    keymaker: 'openrouter/deepseek/deepseek-v4.1-flash-1214',
-    default: 'openrouter/google/gemini-4-neon',
-  },
+  openai: OPENAI_DEFAULTS,
+  openrouter: OPENROUTER_DEFAULTS,
   google: {
     sentinel: 'google/gemini-3.5-flash-lite', oracle: 'google/gemini-4-neon', architect: 'google/gemini-4-hydrogen',
     keymaker: 'google/gemini-4-hydrogen',
