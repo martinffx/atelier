@@ -4,7 +4,7 @@ import { getAdapter, listAdapters, listHarnessNames } from '../registry.js';
 
 describe('adapters/index', () => {
   it('registers all harness adapters', () => {
-    expect(listHarnessNames()).toEqual(['claude', 'opencode', 'codex', 'antigravity']);
+    expect(listHarnessNames()).toEqual(['claude', 'opencode', 'codex', 'antigravity', 'miso']);
   });
 
   it('each adapter has the required interface', () => {
@@ -26,5 +26,6 @@ describe('adapters/index', () => {
     expect(getAdapter('opencode').name).toBe('opencode');
     expect(getAdapter('codex').name).toBe('codex');
     expect(getAdapter('antigravity').name).toBe('antigravity');
+    expect(getAdapter('miso').name).toBe('miso');
   });
 });

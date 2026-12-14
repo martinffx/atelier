@@ -39,6 +39,15 @@ export const CodexConfigSchema = SimpleConfigSchema.extend({
   plan_thinking: ThinkingSchema.optional(),
 }).superRefine((config, ctx) => checkThinking('codex', config, ctx));
 
+export const MISO_PROVIDERS = ['openai', 'openrouter'] as const;
+
+export const MisoConfigSchema = z.object({
+  provider: z.enum(MISO_PROVIDERS),
+  default_model: z.string().min(1),
+  build_thinking: ThinkingSchema.optional(),
+  agents: z.array(AgentSchema).min(1),
+}).superRefine((config, ctx) => checkThinking('miso', config, ctx));
+
 export const ANTIGRAVITY_AGENT_MODELS = ['inherit', 'flash_lite', 'flash', 'pro'] as const;
 
 const AntigravityAgentSchema = z.object({

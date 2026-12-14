@@ -43,7 +43,7 @@ describe('update', () => {
   test('throws when invalid --harness is provided', async () => {
     await init({ yes: true, harness: 'claude' });
     await expect(update({ harness: 'foobar' })).rejects.toThrow(
-       'Invalid harness "foobar". Must be claude, opencode, codex, or antigravity.'
+       'Invalid harness "foobar". Must be claude, opencode, codex, antigravity, or miso.'
     );
   });
 
@@ -156,7 +156,7 @@ describe('remove', () => {
   test('throws when invalid --harness is provided', async () => {
     await init({ yes: true, harness: 'claude' });
     await expect(remove({ harness: 'foobar' })).rejects.toThrow(
-       'Invalid harness "foobar". Must be claude, opencode, codex, or antigravity.'
+       'Invalid harness "foobar". Must be claude, opencode, codex, antigravity, or miso.'
     );
   });
 
