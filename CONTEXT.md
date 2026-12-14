@@ -8,7 +8,7 @@ The domain language for Atelier's development workflow and CLI, which installs a
 
 The installed AI client environment that Atelier configures. Each harness has one adapter in the registry.
 
-Examples: `claude`, `opencode`, `codex`, `antigravity`
+Examples: `claude`, `opencode`, `codex`, `antigravity`, `miso`
 
 _Avoid_: IDE, editor, plugin host, platform
 
@@ -36,7 +36,7 @@ _Avoid_: build model, plan model, default agent model
 
 **Session Thinking**
 
-The thinking level for the Session Model, stored as `build_thinking`. Claude and Antigravity use this single session level (no Plan Thinking); Codex and OpenCode also have Plan Thinking. Per-agent levels are separate in `agents[].thinking`, except in Antigravity, whose tier-based subagents omit per-agent `thinking`.
+The thinking level for the Session Model, stored as `build_thinking`. Claude, Antigravity and Miso use this single session level (no Plan Thinking); Codex and OpenCode also have Plan Thinking. Per-agent levels are separate in `agents[].thinking`, except in Antigravity, whose tier-based subagents omit per-agent `thinking`.
 
 _Avoid_: build mode thinking, main effort
 
@@ -206,7 +206,7 @@ _Avoid_: settings, profile, manifest
 
 **HarnessConfig**
 
-A harness's native configuration file (e.g. `opencode.json`, `.claude/settings.json`, `.codex/config.toml`, `.gemini/antigravity-cli/settings.json`). The adapter merges Atelier-managed keys into this file without overwriting unrelated user settings.
+A harness's native configuration file (e.g. `opencode.json`, `.claude/settings.json`, `.codex/config.toml`, `.gemini/antigravity-cli/settings.json`, `miso.toml`). The adapter merges Atelier-managed keys into this file without overwriting unrelated user settings.
 
 _Avoid_: client config, IDE config
 
