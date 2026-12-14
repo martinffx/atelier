@@ -32,9 +32,14 @@ describe('miso adapter', () => {
     rmSync(basePath, { recursive: true, force: true });
   });
 
-  it('defaults to openai with Miso-valid effort levels', () => {
+  it('defaults to openrouter with Gemini 4 Neon as the session model', () => {
     const defaults = section();
-    expect(defaults.provider).toBe('openai');
+    expect(defaults.provider).toBe('openrouter');
+    expect(defaults.default_model).toBe('openrouter/google/gemini-4-neon');
+  });
+
+  it('openai defaults use Miso-valid effort levels', () => {
+    const defaults = section('openai');
     expect(defaults.default_model).toBe('openai/gpt-6.2-sol');
     for (const level of [defaults.build_thinking, ...defaults.agents.map(a => a.thinking)]) {
       expect(['default', 'low', 'medium', 'high']).toContain(level);
@@ -98,7 +103,7 @@ describe('miso adapter', () => {
   describe('mergeHarnessConfig', () => {
     it('creates miso.toml (and its directory) when missing', () => {
       const dir = join(basePath, 'nested');
-      misoAdapter.mergeHarnessConfig(section(), dir);
+      misoAdapter.mergeHarnessConfig(section('openai'), dir);
       const parsed = TOML.parse(readFileSync(join(dir, 'miso.toml'), 'utf-8'));
       expect(parsed.model).toBe('openai/gpt-6.2-sol');
       expect(parsed.reasoning_effort).toBe('medium');
@@ -106,7 +111,7 @@ describe('miso adapter', () => {
 
     it('preserves theme and [tools.limits]', () => {
       writeFileSync(tomlPath(), 'theme = "catppuccin"\nlog_level = "debug"\nmodel = "old/model"\nreasoning_effort = "low"\n\n[tools.limits]\nread_lines = 500\n');
-      misoAdapter.mergeHarnessConfig(section(), basePath);
+      misoAdapter.mergeHarnessConfig(section('openai'), basePath);
       const parsed = TOML.parse(readFileSync(tomlPath(), 'utf-8')) as any;
       expect(parsed.theme).toBe('catppuccin');
       expect(parsed.log_level).toBe('debug');
@@ -186,10 +191,10 @@ describe('miso adapter', () => {
       expect(result.agents.find(a => a.name === 'oracle')!.model).toBe('openrouter/google/gemini-4-neon');
     });
 
-    it('falls back to openai for an unknown prefix', () => {
+    it('falls back to openrouter for an unknown prefix', () => {
       mkdirSync(join(basePath, 'miso'));
       writeFileSync(join(basePath, 'miso', 'miso.toml'), 'model = "other/x"\n');
-      expect(withXdg(() => section()).provider).toBe('openai');
+      expect(withXdg(() => section()).provider).toBe('openrouter');
     });
   });
 
@@ -223,7 +228,7 @@ describe('miso adapter', () => {
 
     it('falls back to the provider default without a miso.toml', async () => {
       const result = await run(basePath) as MisoConfig;
-      expect(result.default_model).toBe('openai/gpt-6.2-sol');
+      expect(result.default_model).toBe('openrouter/google/gemini-4-neon');
     });
   });
 
