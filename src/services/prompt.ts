@@ -4,6 +4,7 @@ import { AGENT_NAMES } from '../constants.js';
 import { InvalidConfigError } from '../utils/errors.js';
 import { OPENCODE_PROVIDERS } from '../utils/schemas.js';
 import { avoidsProviderDefault, recommendedThinking, thinkingChoices, type Slot, type Thinking } from '../utils/thinking.js';
+import { openCodeModelProvider } from '../utils/opencode-models.js';
 
 export async function promptForSection(adapter: HarnessAdapter, section: HarnessSection): Promise<HarnessSection> {
   return adapter.promptSection(inquirer, section);
@@ -50,7 +51,7 @@ export async function promptForOpenCodeModels(
 ): Promise<OpenCodeConfig> {
   const result: OpenCodeConfig = { ...section, provider };
   await promptModelsAndThinking(prompt, 'opencode', result, section, models, recommended);
-  if (provider === 'openrouter') {
+  if (openCodeModelProvider(result.default_model) === 'openrouter') {
     const { warming } = await prompt.prompt([{
       type: 'confirm',
       name: 'warming',

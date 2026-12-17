@@ -144,7 +144,7 @@ async function promptSection(prompt: typeof inquirer, section: HarnessSection): 
   const provider = guardProvider(
     await promptForOpenCodeProvider(prompt, OPENCODE_PROVIDERS, openCodeSection.provider)
   );
-  const models = modelsForProvider(provider);
+  const models = OPENCODE_PROVIDERS.flatMap(({ value }) => PROVIDER_MODELS[value]);
   return promptForOpenCodeModels(prompt, provider === openCodeSection.provider ? openCodeSection : defaultSection(provider), models, provider, defaultSection(provider));
 }
 
