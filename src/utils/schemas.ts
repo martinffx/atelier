@@ -19,7 +19,7 @@ export const SimpleConfigSchema = z.object({
   agents: z.array(AgentSchema).min(1),
 });
 
-export const OPENCODE_PROVIDERS = ['opencode-zen', 'opencode-go', 'amazon-bedrock', 'openai', 'openrouter', 'google'] as const;
+export const OPENCODE_PROVIDERS = ['opencode-zen', 'opencode-go', 'amazon-bedrock', 'openai', 'openrouter', 'google', 'claude-agent'] as const;
 
 export const OpenCodeConfigSchema = z.object({
   provider: z.enum(OPENCODE_PROVIDERS),

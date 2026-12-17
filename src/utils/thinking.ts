@@ -118,6 +118,8 @@ export const OPENCODE_THINKING_KEYS = ['reasoningEffort', 'thinking', 'effort', 
 export function openCodeThinkingOptions(model: string, thinking?: Thinking): Record<string, unknown> {
   assertThinking('opencode', model, thinking);
   if (!thinking || thinking === 'default') return {};
+  // Claude Agent effort is a selector variant, not request options; check before the generic claude- fallback.
+  if (model.startsWith('claude-agent/')) return {};
   if (model.startsWith('amazon-bedrock/')) {
     return { reasoningConfig: { type: 'adaptive', maxReasoningEffort: thinking, display: 'summarized' } };
   }

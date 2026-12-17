@@ -8,6 +8,7 @@ import { FileWriteError, HarnessConfigError } from '../utils/errors.js';
 import { shortPath, getGlobalOpencodeDir, resolveSkillsPath } from '../services/paths.js';
 import { OpenCodeConfigSchema } from '../utils/schemas.js';
 import { defaultThinking, openCodeThinkingOptions, OPENCODE_THINKING_KEYS } from '../utils/thinking.js';
+import { openCodeModelSelector } from '../utils/opencode-models.js';
 import { promptForOpenCodeProvider, promptForOpenCodeModels, guardProvider } from '../services/prompt.js';
 
 const OPENCODE_PROVIDERS: { name: string; value: OpenCodeProvider }[] = [
@@ -17,6 +18,7 @@ const OPENCODE_PROVIDERS: { name: string; value: OpenCodeProvider }[] = [
   { name: 'OpenAI', value: 'openai' },
   { name: 'OpenRouter', value: 'openrouter' },
   { name: 'Google Gemini', value: 'google' },
+  { name: 'Claude Agent', value: 'claude-agent' },
 ];
 
 const PROVIDER_MODELS: Record<OpenCodeProvider, readonly string[]> = {
@@ -57,6 +59,7 @@ const PROVIDER_MODELS: Record<OpenCodeProvider, readonly string[]> = {
     'meta/muse-spark-1.3', 'meta/muse-spark-open', 'meta/muse-wonder',
   ].map(id => `openrouter/${id}`),
   google: ['gemini-4-argon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].map(id => `google/${id}`),
+  'claude-agent': ['haiku', 'sonnet', 'opus', 'fable', 'best'].map(id => `claude-agent/${id}`),
 };
 
 const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_NAMES[number], string>> = {
@@ -91,6 +94,11 @@ const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_N
     sentinel: 'google/gemini-3.5-flash-lite', oracle: 'google/gemini-4-neon', architect: 'google/gemini-4-hydrogen',
     keymaker: 'google/gemini-4-hydrogen',
     default: 'google/gemini-4-neon',
+  },
+  'claude-agent': {
+    sentinel: 'claude-agent/haiku', oracle: 'claude-agent/opus', architect: 'claude-agent/sonnet',
+    keymaker: 'claude-agent/sonnet',
+    default: 'claude-agent/opus',
   },
 };
 
@@ -155,7 +163,7 @@ function installAgents(section: HarnessSection, basePath: string, sharedConfig?:
   for (const agent of config.agents) {
     const template = readTemplate(agent.template);
     const options = Object.entries(openCodeThinkingOptions(agent.model, agent.thinking)).map(([key, value]) => `${key}: ${JSON.stringify(value)}\n`).join('');
-    const frontmatter = `---\nname: ${agent.name}\ndescription: ${template.description}\nmode: subagent\nmodel: ${JSON.stringify(agent.model)}\n${options}---\n`;
+    const frontmatter = `---\nname: ${agent.name}\ndescription: ${template.description}\nmode: subagent\nmodel: ${JSON.stringify(openCodeModelSelector(agent.model, agent.thinking))}\n${options}---\n`;
     const content = frontmatter + template.body;
 
     const agentPath = join(agentsDir, `${agent.name}.md`);
@@ -234,13 +242,13 @@ function mergeHarnessConfig(section: HarnessSection, basePath: string): void {
     agent: {
       build: {
         mode: 'primary',
-        model: config.default_model,
+        model: openCodeModelSelector(config.default_model, config.build_thinking),
         ...openCodeThinkingOptions(config.default_model, config.build_thinking),
       },
       ...(config.plan_thinking === undefined || userOwnsPlan ? {} : {
         plan: {
           mode: 'primary',
-          model: config.default_model,
+          model: openCodeModelSelector(config.default_model, config.plan_thinking),
           ...openCodeThinkingOptions(config.default_model, config.plan_thinking),
         },
       }),
