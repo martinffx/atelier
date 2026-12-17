@@ -256,13 +256,15 @@ function mergeHarnessConfig(section: HarnessSection, basePath: string): void {
   };
 
   if (openCodeUsesProvider(config, 'amazon-bedrock')) {
-    atelierFields.provider = {
-      'amazon-bedrock': {
-        options: {
-          region: 'us-east-1',
+    if (!hasBedrockRegion(existing)) {
+      atelierFields.provider = {
+        'amazon-bedrock': {
+          options: {
+            region: 'us-east-1',
+          },
         },
-      },
-    };
+      };
+    }
   } else {
     removeAtelierBedrockRegion(existing);
   }
@@ -513,6 +515,16 @@ function stripOpenCodeConfig(content: Record<string, unknown>, config: OpenCodeC
   removeWarming(content);
 
   return content;
+}
+
+// Whether opencode.json already sets a Bedrock region; merge keeps the user's value instead of writing us-east-1.
+function hasBedrockRegion(content: Record<string, unknown>): boolean {
+  const provider = content.provider;
+  if (!isRecord(provider)) return false;
+  const bedrock = provider['amazon-bedrock'];
+  if (!isRecord(bedrock)) return false;
+  const options = bedrock.options;
+  return isRecord(options) && options.region !== undefined;
 }
 
 // Removes the region only when it is the exact value Atelier writes; a custom region is the user's.

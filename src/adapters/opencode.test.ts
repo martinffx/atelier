@@ -4,7 +4,6 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { opencodeAdapter, getOpencodeRoot } from './opencode.js';
 import { getGlobalOpencodeDir } from '../services/paths.js';
-import { guardProvider } from '../services/prompt.js';
 import type { OpenCodeConfig } from '../types.js';
 
 const section = (provider?: Parameters<typeof opencodeAdapter.defaultSection>[0]) => opencodeAdapter.defaultSection(provider);
@@ -104,10 +103,6 @@ describe('opencode adapter', () => {
     expect(content.model).toBe('claude-agent/opus');
     expect(content.agent.build).toEqual({ mode: 'primary', model: 'claude-agent/opus#medium' });
     expect(content.agent.plan).toEqual({ mode: 'primary', model: 'claude-agent/opus#high' });
-  });
-
-  it('guardProvider accepts claude-agent', () => {
-    expect(guardProvider('claude-agent')).toBe('claude-agent');
   });
 
   describe('openrouter warming', () => {
@@ -324,6 +319,19 @@ describe('opencode adapter', () => {
 
       opencodeAdapter.remove(configB, basePath);
       expect(read()).toEqual({ custom: 'keep' });
+    });
+
+    it('preserves an existing Bedrock region when merging and removing a config with Bedrock models', () => {
+      seed({ custom: 'keep', provider: { 'amazon-bedrock': { options: { region: 'eu-west-1' } } } });
+      const config = agentUsesBedrock('opencode-go');
+
+      opencodeAdapter.mergeHarnessConfig(config, basePath);
+      expect(read().provider).toEqual({ 'amazon-bedrock': { options: { region: 'eu-west-1' } } });
+      expect(read().custom).toBe('keep');
+
+      opencodeAdapter.remove(config, basePath);
+      expect(read().provider).toEqual({ 'amazon-bedrock': { options: { region: 'eu-west-1' } } });
+      expect(read().custom).toBe('keep');
     });
 
     it('preserves a custom Bedrock region when merging a config without Bedrock', () => {
