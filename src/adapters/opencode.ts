@@ -8,6 +8,7 @@ import { FileWriteError, HarnessConfigError } from '../utils/errors.js';
 import { shortPath, getGlobalOpencodeDir, resolveSkillsPath } from '../services/paths.js';
 import { OpenCodeConfigSchema } from '../utils/schemas.js';
 import { defaultThinking, openCodeThinkingOptions, OPENCODE_THINKING_KEYS } from '../utils/thinking.js';
+import { openCodeModelProvider, openCodeModelSelector, openCodeUsesProvider } from '../utils/opencode-models.js';
 import { promptForOpenCodeProvider, promptForOpenCodeModels, guardProvider } from '../services/prompt.js';
 
 const OPENCODE_PROVIDERS: { name: string; value: OpenCodeProvider }[] = [
@@ -17,6 +18,7 @@ const OPENCODE_PROVIDERS: { name: string; value: OpenCodeProvider }[] = [
   { name: 'OpenAI', value: 'openai' },
   { name: 'OpenRouter', value: 'openrouter' },
   { name: 'Google Gemini', value: 'google' },
+  { name: 'Claude Agent', value: 'claude-agent' },
 ];
 
 const PROVIDER_MODELS: Record<OpenCodeProvider, readonly string[]> = {
@@ -57,6 +59,7 @@ const PROVIDER_MODELS: Record<OpenCodeProvider, readonly string[]> = {
     'meta/muse-spark-1.3', 'meta/muse-spark-open', 'meta/muse-wonder',
   ].map(id => `openrouter/${id}`),
   google: ['gemini-4-argon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].map(id => `google/${id}`),
+  'claude-agent': ['haiku', 'sonnet', 'opus', 'fable', 'best'].map(id => `claude-agent/${id}`),
 };
 
 const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_NAMES[number], string>> = {
@@ -91,6 +94,11 @@ const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_N
     sentinel: 'google/gemini-3.5-flash-lite', oracle: 'google/gemini-4-neon', architect: 'google/gemini-4-hydrogen',
     keymaker: 'google/gemini-4-hydrogen',
     default: 'google/gemini-4-neon',
+  },
+  'claude-agent': {
+    sentinel: 'claude-agent/haiku', oracle: 'claude-agent/opus', architect: 'claude-agent/sonnet',
+    keymaker: 'claude-agent/sonnet',
+    default: 'claude-agent/opus',
   },
 };
 
@@ -136,7 +144,7 @@ async function promptSection(prompt: typeof inquirer, section: HarnessSection): 
   const provider = guardProvider(
     await promptForOpenCodeProvider(prompt, OPENCODE_PROVIDERS, openCodeSection.provider)
   );
-  const models = modelsForProvider(provider);
+  const models = OPENCODE_PROVIDERS.flatMap(({ value }) => PROVIDER_MODELS[value]);
   return promptForOpenCodeModels(prompt, provider === openCodeSection.provider ? openCodeSection : defaultSection(provider), models, provider, defaultSection(provider));
 }
 
@@ -155,7 +163,7 @@ function installAgents(section: HarnessSection, basePath: string, sharedConfig?:
   for (const agent of config.agents) {
     const template = readTemplate(agent.template);
     const options = Object.entries(openCodeThinkingOptions(agent.model, agent.thinking)).map(([key, value]) => `${key}: ${JSON.stringify(value)}\n`).join('');
-    const frontmatter = `---\nname: ${agent.name}\ndescription: ${template.description}\nmode: subagent\nmodel: ${JSON.stringify(agent.model)}\n${options}---\n`;
+    const frontmatter = `---\nname: ${agent.name}\ndescription: ${template.description}\nmode: subagent\nmodel: ${JSON.stringify(openCodeModelSelector(agent.model, agent.thinking))}\n${options}---\n`;
     const content = frontmatter + template.body;
 
     const agentPath = join(agentsDir, `${agent.name}.md`);
@@ -234,42 +242,47 @@ function mergeHarnessConfig(section: HarnessSection, basePath: string): void {
     agent: {
       build: {
         mode: 'primary',
-        model: config.default_model,
+        model: openCodeModelSelector(config.default_model, config.build_thinking),
         ...openCodeThinkingOptions(config.default_model, config.build_thinking),
       },
       ...(config.plan_thinking === undefined || userOwnsPlan ? {} : {
         plan: {
           mode: 'primary',
-          model: config.default_model,
+          model: openCodeModelSelector(config.default_model, config.plan_thinking),
           ...openCodeThinkingOptions(config.default_model, config.plan_thinking),
         },
       }),
     },
   };
 
-  if (config.provider === 'amazon-bedrock') {
-    atelierFields.provider = {
-      'amazon-bedrock': {
-        options: {
-          region: 'us-east-1',
+  if (openCodeUsesProvider(config, 'amazon-bedrock')) {
+    if (!hasBedrockRegion(existing)) {
+      atelierFields.provider = {
+        'amazon-bedrock': {
+          options: {
+            region: 'us-east-1',
+          },
         },
-      },
-    };
+      };
+    }
+  } else {
+    removeAtelierBedrockRegion(existing);
   }
 
   const legacyProvider = existing.provider;
   const hasLegacyOpenrouter = !!legacyProvider && typeof legacyProvider === 'object' && !Array.isArray(legacyProvider)
     && (legacyProvider as Record<string, unknown>).openrouter !== undefined;
+  const sessionOpenrouter = openCodeModelProvider(config.default_model) === 'openrouter';
 
-  if (config.provider === 'openrouter' && config.warming === true && hasLegacyOpenrouter) {
+  if (sessionOpenrouter && config.warming === true && hasLegacyOpenrouter) {
     // OpenCode replaces a legacy provider.openrouter block wholesale when warming is set; that block is the user's.
     removeWarming(existing);
     console.log(`Skipped providers.openrouter.settings.cache.warming in ${shortPath(opencodeJsonPath)} because provider.openrouter is present; warming was not applied.`);
-  } else if (config.provider === 'openrouter' && config.warming === true) {
+  } else if (sessionOpenrouter && config.warming === true) {
     const warming = ['providers', 'openrouter', 'settings', 'cache', 'warming'].reduce<unknown>((node, key) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined), existing);
     // A custom object value (for example an interval) is the user's own; do not overwrite it.
     if (typeof warming !== 'object' || warming === null) atelierFields.providers = { openrouter: { settings: { cache: { warming: true } } } };
-  } else if (config.provider !== 'openrouter' || config.warming === false) {
+  } else if (!sessionOpenrouter || config.warming === false) {
     removeWarming(existing);
   }
 
@@ -440,11 +453,7 @@ function writeOrDeleteOpenCodeJson(basePath: string, config: OpenCodeConfig): vo
     return;
   }
 
-  const content = stripOpenCodeConfig(
-    readExistingOpenCodeJson(opencodeJsonPath),
-    config.provider,
-    config.default_model,
-  );
+  const content = stripOpenCodeConfig(readExistingOpenCodeJson(opencodeJsonPath), config);
 
   try {
     if (Object.keys(content).length === 0) {
@@ -485,9 +494,9 @@ function stripModeEntry(agent: Record<string, unknown>, mode: 'build' | 'plan'):
   if (!Object.keys(record).length) delete agent[mode];
 }
 
-function stripOpenCodeConfig(content: Record<string, unknown>, provider: OpenCodeProvider, sessionModel: string): Record<string, unknown> {
+function stripOpenCodeConfig(content: Record<string, unknown>, config: OpenCodeConfig): Record<string, unknown> {
   // Only clear the top-level model while it still holds the value Atelier wrote.
-  if (content.model === sessionModel) delete content.model;
+  if (content.model === config.default_model) delete content.model;
 
   if (content.agent && typeof content.agent === 'object' && !Array.isArray(content.agent)) {
     const agent = content.agent as Record<string, unknown>;
@@ -499,23 +508,41 @@ function stripOpenCodeConfig(content: Record<string, unknown>, provider: OpenCod
     }
   }
 
-  if (provider === 'amazon-bedrock' && content.provider && typeof content.provider === 'object' && !Array.isArray(content.provider)) {
-    const providerRecord = content.provider as Record<string, unknown>;
-    const bedrock = providerRecord['amazon-bedrock'] as Record<string, unknown> | undefined;
-    const options = bedrock?.options as Record<string, unknown> | undefined;
-    if (options) {
-      delete options.region;
-      if (!Object.keys(options).length) delete bedrock!.options;
-    }
-    if (bedrock && !Object.keys(bedrock).length) delete providerRecord['amazon-bedrock'];
-    if (Object.keys(providerRecord).length === 0) {
-      delete content.provider;
-    }
+  if (openCodeUsesProvider(config, 'amazon-bedrock')) {
+    removeAtelierBedrockRegion(content);
   }
 
   removeWarming(content);
 
   return content;
+}
+
+// Whether opencode.json already sets a Bedrock region; merge keeps the user's value instead of writing us-east-1.
+function hasBedrockRegion(content: Record<string, unknown>): boolean {
+  const provider = content.provider;
+  if (!isRecord(provider)) return false;
+  const bedrock = provider['amazon-bedrock'];
+  if (!isRecord(bedrock)) return false;
+  const options = bedrock.options;
+  return isRecord(options) && options.region !== undefined;
+}
+
+// Removes the region only when it is the exact value Atelier writes; a custom region is the user's.
+function removeAtelierBedrockRegion(content: Record<string, unknown>): void {
+  const provider = content.provider;
+  if (!isRecord(provider)) return;
+  const bedrock = provider['amazon-bedrock'];
+  if (!isRecord(bedrock)) return;
+  const options = bedrock.options;
+  if (!isRecord(options) || options.region !== 'us-east-1') return;
+  delete options.region;
+  if (!Object.keys(options).length) delete bedrock.options;
+  if (!Object.keys(bedrock).length) delete provider['amazon-bedrock'];
+  if (!Object.keys(provider).length) delete content.provider;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 // Removes providers.openrouter.settings.cache.warming only when it is exactly true (an object is a

@@ -2,7 +2,9 @@ import inquirer from 'inquirer';
 import type { Harness, HarnessAdapter, HarnessSection, SimpleConfig, CodexConfig, OpenCodeConfig, Provider, ProviderChoice } from '../types.js';
 import { AGENT_NAMES } from '../constants.js';
 import { InvalidConfigError } from '../utils/errors.js';
+import { OPENCODE_PROVIDERS } from '../utils/schemas.js';
 import { avoidsProviderDefault, recommendedThinking, thinkingChoices, type Slot, type Thinking } from '../utils/thinking.js';
+import { openCodeModelProvider } from '../utils/opencode-models.js';
 
 export async function promptForSection(adapter: HarnessAdapter, section: HarnessSection): Promise<HarnessSection> {
   return adapter.promptSection(inquirer, section);
@@ -49,7 +51,7 @@ export async function promptForOpenCodeModels(
 ): Promise<OpenCodeConfig> {
   const result: OpenCodeConfig = { ...section, provider };
   await promptModelsAndThinking(prompt, 'opencode', result, section, models, recommended);
-  if (provider === 'openrouter') {
+  if (openCodeModelProvider(result.default_model) === 'openrouter') {
     const { warming } = await prompt.prompt([{
       type: 'confirm',
       name: 'warming',
@@ -164,7 +166,7 @@ export function formatFileList(files: { path: string; exists: boolean; action?: 
 }
 
 export function guardProvider(provider: Provider | undefined): OpenCodeConfig['provider'] {
-  if (!provider || !['opencode-zen', 'opencode-go', 'amazon-bedrock', 'openai', 'openrouter', 'google'].includes(provider)) {
+  if (!provider || !(OPENCODE_PROVIDERS as readonly Provider[]).includes(provider)) {
     throw new InvalidConfigError('A valid provider must be selected for OpenCode');
   }
   return provider as OpenCodeConfig['provider'];

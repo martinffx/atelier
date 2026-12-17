@@ -7,6 +7,7 @@ import { resolveBasePath, resolveSkillsPath } from '../services/paths.js';
 import { promptForSection, formatFileList } from '../services/prompt.js';
 import { HarnessRequiredError, InvalidConfigError, InvalidHarnessError } from '../utils/errors.js';
 import { readUserInvocableSkills } from '../utils/templates.js';
+import { openCodeUsesProvider } from '../utils/opencode-models.js';
 import type { Harness, AtelierConfig, HarnessSection } from '../types.js';
 import { Harness as Harnesses } from '../constants.js';
 
@@ -94,8 +95,14 @@ export async function init(options: InitOptions): Promise<void> {
 
   console.log(`\nAtelier initialized for ${harness}.`);
   console.log('\nNext step:');
-  if (harness === 'opencode' && 'provider' in section && section.provider === 'openai') {
-    console.log('  opencode auth login --provider openai  # connect your OpenAI account');
+  if (harness === 'opencode') {
+    if (openCodeUsesProvider(section, 'openai')) {
+      console.log('  opencode auth login --provider openai  # connect your OpenAI account');
+    }
+    if (openCodeUsesProvider(section, 'claude-agent')) {
+      console.log('  claude auth login  # required before Claude Agent works');
+      console.log('  opencode auth login claude-agent  # connect your Claude account');
+    }
   }
   console.log('  npx skills add martinffx/atelier  # install skills');
   if (harness === 'opencode' && readUserInvocableSkills(resolveSkillsPath(config.skills_path)).skills.length === 0) {
