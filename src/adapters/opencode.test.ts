@@ -233,6 +233,158 @@ describe('opencode adapter', () => {
     });
   });
 
+  describe('openrouter warming keyed to the session model', () => {
+    const jsonPath = () => join(basePath, 'opencode.json');
+    const read = () => JSON.parse(readFileSync(jsonPath(), 'utf-8'));
+    const seed = (value: unknown) => writeFileSync(jsonPath(), JSON.stringify(value));
+    const warm = { providers: { openrouter: { settings: { cache: { warming: true } } } } };
+    const mixedSession = (warming?: boolean): OpenCodeConfig => ({
+      ...(section('opencode-go') as OpenCodeConfig),
+      default_model: 'openrouter/google/gemini-4-neon',
+      ...(warming === undefined ? {} : { warming }),
+    });
+
+    it('writes warming for an OpenRouter session with a different seed provider', () => {
+      opencodeAdapter.mergeHarnessConfig(mixedSession(true), basePath);
+      expect(read().providers).toEqual(warm.providers);
+    });
+
+    it('clears exact true when the session switches away from OpenRouter', () => {
+      opencodeAdapter.mergeHarnessConfig(mixedSession(true), basePath);
+      expect(read().providers).toEqual(warm.providers);
+      opencodeAdapter.mergeHarnessConfig({ ...(section('opencode-go') as OpenCodeConfig), warming: true }, basePath);
+      expect(read().providers).toBeUndefined();
+    });
+
+    it('remove clears exact true for an OpenRouter session with a different seed provider', () => {
+      seed({ ...warm, custom: 'keep' });
+      opencodeAdapter.remove(mixedSession(true), basePath);
+      expect(read()).toEqual({ custom: 'keep' });
+    });
+
+    it('preserves a custom warming object for a mixed-provider session', () => {
+      const custom = { providers: { openrouter: { settings: { cache: { warming: { interval: 60 } } } } } };
+      seed(custom);
+      opencodeAdapter.mergeHarnessConfig(mixedSession(false), basePath);
+      expect(read().providers).toEqual(custom.providers);
+      opencodeAdapter.remove(mixedSession(true), basePath);
+      expect(read().providers).toEqual(custom.providers);
+    });
+
+    it('leaves an existing value untouched when undefined for a mixed-provider OpenRouter session', () => {
+      seed(warm);
+      opencodeAdapter.mergeHarnessConfig(mixedSession(), basePath);
+      expect(read().providers).toEqual(warm.providers);
+    });
+
+    it('skips warming and prints the skip line with a legacy provider.openrouter block', () => {
+      const legacy = { openrouter: { models: { custom: { name: 'Custom' } } } };
+      seed({ provider: legacy });
+      const logs: string[] = [];
+      const orig = console.log;
+      console.log = (...args: unknown[]) => { logs.push(args.join(' ')); };
+      try {
+        opencodeAdapter.mergeHarnessConfig(mixedSession(true), basePath);
+      } finally {
+        console.log = orig;
+      }
+      expect(read().providers).toBeUndefined();
+      expect(read().provider).toEqual(legacy);
+      expect(logs.some(l => l.startsWith('Skipped providers.openrouter.settings.cache.warming in ') && l.includes('provider.openrouter'))).toBe(true);
+    });
+  });
+
+  describe('amazon-bedrock region ownership', () => {
+    const jsonPath = () => join(basePath, 'opencode.json');
+    const read = () => JSON.parse(readFileSync(jsonPath(), 'utf-8'));
+    const seed = (value: unknown) => writeFileSync(jsonPath(), JSON.stringify(value));
+    const agentUsesBedrock = (provider: Parameters<typeof section>[0]): OpenCodeConfig => {
+      const base = section(provider) as OpenCodeConfig;
+      return {
+        ...base,
+        agents: base.agents.map(agent => agent.name === 'architect'
+          ? { ...agent, model: 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', thinking: 'high' }
+          : agent),
+      };
+    };
+
+    it('writes us-east-1 when only an agent uses Bedrock', () => {
+      opencodeAdapter.mergeHarnessConfig(agentUsesBedrock('opencode-go'), basePath);
+      expect(read().provider).toEqual({ 'amazon-bedrock': { options: { region: 'us-east-1' } } });
+    });
+
+    it('removes the Atelier region when a later config uses no Bedrock model', () => {
+      seed({ custom: 'keep' });
+      opencodeAdapter.mergeHarnessConfig(agentUsesBedrock('opencode-go'), basePath);
+      expect(read().provider).toEqual({ 'amazon-bedrock': { options: { region: 'us-east-1' } } });
+
+      const configB = section('opencode-go');
+      opencodeAdapter.mergeHarnessConfig(configB, basePath);
+      expect(read().provider).toBeUndefined();
+
+      opencodeAdapter.remove(configB, basePath);
+      expect(read()).toEqual({ custom: 'keep' });
+    });
+
+    it('preserves a custom Bedrock region when merging a config without Bedrock', () => {
+      const custom = { provider: { 'amazon-bedrock': { options: { region: 'eu-west-1' } } } };
+      seed(custom);
+      opencodeAdapter.mergeHarnessConfig(section('opencode-go'), basePath);
+      expect(read().provider).toEqual(custom.provider);
+    });
+
+    it('preserves a custom Bedrock region on remove', () => {
+      const s = section('amazon-bedrock');
+      seed({
+        model: s.default_model,
+        provider: { 'amazon-bedrock': { options: { region: 'eu-west-1' } } },
+      });
+      opencodeAdapter.remove(s, basePath);
+      const remaining = read();
+      expect(remaining.model).toBeUndefined();
+      expect(remaining.provider).toEqual({ 'amazon-bedrock': { options: { region: 'eu-west-1' } } });
+    });
+
+    it('remove clears the Atelier region and prunes empty parents', () => {
+      const s = section('amazon-bedrock');
+      opencodeAdapter.mergeHarnessConfig(s, basePath);
+      expect(read().provider).toEqual({ 'amazon-bedrock': { options: { region: 'us-east-1' } } });
+      opencodeAdapter.remove(s, basePath);
+      expect(existsSync(jsonPath())).toBe(false);
+
+      seed({ custom: 'keep' });
+      opencodeAdapter.mergeHarnessConfig(s, basePath);
+      opencodeAdapter.remove(s, basePath);
+      expect(read()).toEqual({ custom: 'keep' });
+    });
+  });
+
+  it('installs and removes a mixed-provider config cleanly', () => {
+    const base = section('opencode-go') as OpenCodeConfig;
+    const mixed: OpenCodeConfig = {
+      ...base,
+      default_model: 'opencode-go/deepseek-v4.1-flash',
+      agents: base.agents.map(agent => agent.name === 'oracle'
+        ? { ...agent, model: 'claude-agent/opus', thinking: 'high' }
+        : agent),
+    };
+    const path = join(basePath, 'opencode.json');
+    writeFileSync(path, JSON.stringify({ custom: 'keep' }, null, 2));
+
+    opencodeAdapter.mergeHarnessConfig(mixed, basePath);
+    opencodeAdapter.installAgents(mixed, basePath);
+    expect(readFileSync(join(getOpencodeRoot(basePath), 'agent', 'oracle.md'), 'utf-8')).toContain('model: "claude-agent/opus#high"');
+    const installed = JSON.parse(readFileSync(path, 'utf-8'));
+    expect(installed.model).toBe('opencode-go/deepseek-v4.1-flash');
+    expect(installed.custom).toBe('keep');
+
+    opencodeAdapter.remove(mixed, basePath);
+    expect(JSON.parse(readFileSync(path, 'utf-8'))).toEqual({ custom: 'keep' });
+    for (const name of ['sentinel', 'oracle', 'architect', 'keymaker']) {
+      expect(existsSync(join(getOpencodeRoot(basePath), 'agent', `${name}.md`))).toBe(false);
+    }
+  });
+
   it('mergeHarnessConfig writes opencode.json', () => {
     opencodeAdapter.mergeHarnessConfig(section(), basePath);
     const path = join(basePath, 'opencode.json');

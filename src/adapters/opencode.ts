@@ -8,7 +8,7 @@ import { FileWriteError, HarnessConfigError } from '../utils/errors.js';
 import { shortPath, getGlobalOpencodeDir, resolveSkillsPath } from '../services/paths.js';
 import { OpenCodeConfigSchema } from '../utils/schemas.js';
 import { defaultThinking, openCodeThinkingOptions, OPENCODE_THINKING_KEYS } from '../utils/thinking.js';
-import { openCodeModelSelector } from '../utils/opencode-models.js';
+import { openCodeModelProvider, openCodeModelSelector, openCodeUsesProvider } from '../utils/opencode-models.js';
 import { promptForOpenCodeProvider, promptForOpenCodeModels, guardProvider } from '../services/prompt.js';
 
 const OPENCODE_PROVIDERS: { name: string; value: OpenCodeProvider }[] = [
@@ -255,7 +255,7 @@ function mergeHarnessConfig(section: HarnessSection, basePath: string): void {
     },
   };
 
-  if (config.provider === 'amazon-bedrock') {
+  if (openCodeUsesProvider(config, 'amazon-bedrock')) {
     atelierFields.provider = {
       'amazon-bedrock': {
         options: {
@@ -263,21 +263,24 @@ function mergeHarnessConfig(section: HarnessSection, basePath: string): void {
         },
       },
     };
+  } else {
+    removeAtelierBedrockRegion(existing);
   }
 
   const legacyProvider = existing.provider;
   const hasLegacyOpenrouter = !!legacyProvider && typeof legacyProvider === 'object' && !Array.isArray(legacyProvider)
     && (legacyProvider as Record<string, unknown>).openrouter !== undefined;
+  const sessionOpenrouter = openCodeModelProvider(config.default_model) === 'openrouter';
 
-  if (config.provider === 'openrouter' && config.warming === true && hasLegacyOpenrouter) {
+  if (sessionOpenrouter && config.warming === true && hasLegacyOpenrouter) {
     // OpenCode replaces a legacy provider.openrouter block wholesale when warming is set; that block is the user's.
     removeWarming(existing);
     console.log(`Skipped providers.openrouter.settings.cache.warming in ${shortPath(opencodeJsonPath)} because provider.openrouter is present; warming was not applied.`);
-  } else if (config.provider === 'openrouter' && config.warming === true) {
+  } else if (sessionOpenrouter && config.warming === true) {
     const warming = ['providers', 'openrouter', 'settings', 'cache', 'warming'].reduce<unknown>((node, key) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined), existing);
     // A custom object value (for example an interval) is the user's own; do not overwrite it.
     if (typeof warming !== 'object' || warming === null) atelierFields.providers = { openrouter: { settings: { cache: { warming: true } } } };
-  } else if (config.provider !== 'openrouter' || config.warming === false) {
+  } else if (!sessionOpenrouter || config.warming === false) {
     removeWarming(existing);
   }
 
@@ -448,11 +451,7 @@ function writeOrDeleteOpenCodeJson(basePath: string, config: OpenCodeConfig): vo
     return;
   }
 
-  const content = stripOpenCodeConfig(
-    readExistingOpenCodeJson(opencodeJsonPath),
-    config.provider,
-    config.default_model,
-  );
+  const content = stripOpenCodeConfig(readExistingOpenCodeJson(opencodeJsonPath), config);
 
   try {
     if (Object.keys(content).length === 0) {
@@ -493,9 +492,9 @@ function stripModeEntry(agent: Record<string, unknown>, mode: 'build' | 'plan'):
   if (!Object.keys(record).length) delete agent[mode];
 }
 
-function stripOpenCodeConfig(content: Record<string, unknown>, provider: OpenCodeProvider, sessionModel: string): Record<string, unknown> {
+function stripOpenCodeConfig(content: Record<string, unknown>, config: OpenCodeConfig): Record<string, unknown> {
   // Only clear the top-level model while it still holds the value Atelier wrote.
-  if (content.model === sessionModel) delete content.model;
+  if (content.model === config.default_model) delete content.model;
 
   if (content.agent && typeof content.agent === 'object' && !Array.isArray(content.agent)) {
     const agent = content.agent as Record<string, unknown>;
@@ -507,23 +506,31 @@ function stripOpenCodeConfig(content: Record<string, unknown>, provider: OpenCod
     }
   }
 
-  if (provider === 'amazon-bedrock' && content.provider && typeof content.provider === 'object' && !Array.isArray(content.provider)) {
-    const providerRecord = content.provider as Record<string, unknown>;
-    const bedrock = providerRecord['amazon-bedrock'] as Record<string, unknown> | undefined;
-    const options = bedrock?.options as Record<string, unknown> | undefined;
-    if (options) {
-      delete options.region;
-      if (!Object.keys(options).length) delete bedrock!.options;
-    }
-    if (bedrock && !Object.keys(bedrock).length) delete providerRecord['amazon-bedrock'];
-    if (Object.keys(providerRecord).length === 0) {
-      delete content.provider;
-    }
+  if (openCodeUsesProvider(config, 'amazon-bedrock')) {
+    removeAtelierBedrockRegion(content);
   }
 
   removeWarming(content);
 
   return content;
+}
+
+// Removes the region only when it is the exact value Atelier writes; a custom region is the user's.
+function removeAtelierBedrockRegion(content: Record<string, unknown>): void {
+  const provider = content.provider;
+  if (!isRecord(provider)) return;
+  const bedrock = provider['amazon-bedrock'];
+  if (!isRecord(bedrock)) return;
+  const options = bedrock.options;
+  if (!isRecord(options) || options.region !== 'us-east-1') return;
+  delete options.region;
+  if (!Object.keys(options).length) delete bedrock.options;
+  if (!Object.keys(bedrock).length) delete provider['amazon-bedrock'];
+  if (!Object.keys(provider).length) delete content.provider;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 // Removes providers.openrouter.settings.cache.warming only when it is exactly true (an object is a
