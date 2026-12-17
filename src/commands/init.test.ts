@@ -223,6 +223,81 @@ describe('init', () => {
     expect(logs).toContain('  opencode auth login --provider openai  # connect your OpenAI account');
   });
 
+  const withCapturedLogs = async (run: () => Promise<void>): Promise<string[]> => {
+    const logs: string[] = [];
+    const originalLog = console.log;
+    console.log = (...args: unknown[]) => logs.push(args.join(' '));
+    try {
+      await run();
+    } finally {
+      console.log = originalLog;
+    }
+    return logs;
+  };
+
+  test('prints the OpenAI hint when a selected model uses OpenAI under another seed provider', async () => {
+    inquirerAnswers = {
+      provider: 'opencode-go',
+      default_model: 'opencode-go/kimi-k3.1-pro',
+      sentinel: 'opencode-go/deepseek-v4.1-flash',
+      oracle: 'openai/gpt-6.2-astra',
+      architect: 'opencode-go/glm-5.3',
+      confirm: true,
+    };
+
+    const logs = await withCapturedLogs(() => init({ harness: 'opencode' }));
+
+    expect(logs).toContain('  opencode auth login --provider openai  # connect your OpenAI account');
+  });
+
+  test('prints the Claude Agent login hints when a selected model uses Claude Agent under another seed provider', async () => {
+    inquirerAnswers = {
+      provider: 'opencode-go',
+      default_model: 'opencode-go/kimi-k3.1-pro',
+      sentinel: 'opencode-go/deepseek-v4.1-flash',
+      oracle: 'claude-agent/opus',
+      architect: 'opencode-go/glm-5.3',
+      confirm: true,
+    };
+
+    const logs = await withCapturedLogs(() => init({ harness: 'opencode' }));
+
+    expect(logs).toContain('  claude auth login  # required before Claude Agent works');
+    expect(logs).toContain('  opencode auth login claude-agent  # connect your Claude account');
+  });
+
+  test('prints both OpenAI and Claude Agent hints when both providers are selected', async () => {
+    inquirerAnswers = {
+      provider: 'opencode-go',
+      default_model: 'claude-agent/opus',
+      sentinel: 'opencode-go/deepseek-v4.1-flash',
+      oracle: 'openai/gpt-6.2-astra',
+      architect: 'opencode-go/glm-5.3',
+      confirm: true,
+    };
+
+    const logs = await withCapturedLogs(() => init({ harness: 'opencode' }));
+
+    expect(logs).toContain('  opencode auth login --provider openai  # connect your OpenAI account');
+    expect(logs).toContain('  claude auth login  # required before Claude Agent works');
+    expect(logs).toContain('  opencode auth login claude-agent  # connect your Claude account');
+  });
+
+  test('prints no auth hints when no selected model uses OpenAI or Claude Agent', async () => {
+    inquirerAnswers = {
+      provider: 'opencode-go',
+      default_model: 'opencode-go/kimi-k3.1-pro',
+      sentinel: 'opencode-go/deepseek-v4.1-flash',
+      oracle: 'opencode-go/mimo-v2.6-pro',
+      architect: 'opencode-go/glm-5.3',
+      confirm: true,
+    };
+
+    const logs = await withCapturedLogs(() => init({ harness: 'opencode' }));
+
+    expect(logs.some(line => line.includes('auth login'))).toBe(false);
+  });
+
   test('throws when --yes is used without --harness', async () => {
     await expect(init({ yes: true })).rejects.toThrow(
        '`--yes` requires `--harness` (claude, opencode, codex, or antigravity).'
