@@ -26,7 +26,7 @@ Developers using OpenCode need Claude Agent as a first-class provider and need t
 
 - **US-1: Claude Agent as an OpenCode provider** — Priority: `must`
   - As an Atelier user on OpenCode, I want to pick Claude Agent and assign Claude models, so that I can run Opus, Sonnet, and Haiku through my Claude Code login.
-  - Given the provider prompt, when I select **Claude Agent**, then defaults are session `claude-agent/opus` (medium), sentinel `claude-agent/haiku` (low), oracle `claude-agent/opus` (xhigh), architect `claude-agent/sonnet` (high), keymaker `claude-agent/sonnet` (medium), and `plan_thinking` is `high`.
+  - Given the provider prompt, when I select **Claude Agent**, then defaults are session `claude-agent/opus` (medium), sentinel `claude-agent/haiku` (low), oracle `claude-agent/opus` (xhigh), architect `claude-agent/sonnet` (high), keymaker `claude-agent/sonnet` (default), and `plan_thinking` is `high`.
   - Given a slot uses a Claude Agent model with thinking `high`, when Atelier installs, then agent files and `agent.build`/`agent.plan` write `claude-agent/opus#high` with no `effort`/`reasoningEffort` option, and top-level `model` writes `claude-agent/opus`.
   - Given thinking is `default`, then no `#variant` suffix is written.
   - Given a thinking level the model does not support, then config validation rejects it.
@@ -35,7 +35,7 @@ Developers using OpenCode need Claude Agent as a first-class provider and need t
   - As an Atelier user, I want every slot's model picker to search all providers' models, so that I can use Opus via Claude Agent and DeepSeek V4.1 Flash via `opencode-go` in one config.
   - Given any slot's model picker, then models from every OpenCode provider appear (IDs prefixed by provider) alongside any saved model; the provider prompt seeds starting defaults only.
   - Given a mixed config, when Atelier installs, then each agent uses its own model's encoding: `#variant` for Claude Agent, `reasoningEffort` for OpenAI-compatible, `effort` for Anthropic, `reasoningConfig` for Bedrock, `reasoning.effort` for OpenRouter, `thinkingConfig.thinkingLevel` for Google.
-  - Given any slot uses `amazon-bedrock/*`, then `provider.amazon-bedrock.options.region` is `us-east-1`; given no slot uses Bedrock, Atelier does not write it.
+  - Given any selected model uses `amazon-bedrock/*`, then merge writes `provider.amazon-bedrock.options.region = 'us-east-1'` when no region is already set in `opencode.json`, and an existing custom region is preserved on merge; given no selected model uses Bedrock, Atelier does not write it.
   - Given the session model is `openrouter/*`, then the warming prompt is offered and an enabled flag is written; given the session model is not OpenRouter, warming is not offered and an Atelier-written flag is cleared.
   - Given any slot uses `openai/*` or `claude-agent/*`, then `init` prints the matching connect hint: the existing `opencode auth login --provider openai` hint, or `claude auth login` as the prerequisite followed by `opencode auth login claude-agent`.
 
@@ -66,7 +66,7 @@ OpenCode itself resolves models per selector using `provider/model[#variant]`. C
 | Writing thinking per model | `openCodeThinkingOptions` dispatches on provider prefix | modify | Claude Agent effort is a variant, not an effort option |
 | Building model selectors with variants | None; model and thinking written separately | new | Write `claude-agent/opus#high` in agent entries; base ID at root |
 | Model picker scope | `promptSection` passes `modelsForProvider(provider)`; `modelSource` appends saved model | modify | Any provider's model per slot; provider seeds defaults |
-| Bedrock `region` | Written in `mergeHarnessConfig` and removed in `stripOpenCodeConfig` when `provider === 'amazon-bedrock'` | modify | Write region when any selected model is `amazon-bedrock/*` |
+| Bedrock `region` | Written in `mergeHarnessConfig` and removed in `stripOpenCodeConfig` when `provider === 'amazon-bedrock'` | modify | Write region when any selected model is `amazon-bedrock/*` and no region is set; preserve a custom region |
 | OpenRouter warming | Prompted when provider is `openrouter`; written/removed in `mergeHarnessConfig`; legacy `provider.openrouter` skip | modify | Prompt and flag follow the session model being `openrouter/*` |
 | Connect hints | `init.ts` prints OpenAI hint when `section.provider === 'openai'` | modify | Hint when any selected model is `openai/*` or `claude-agent/*` |
 | Removal | `stripOpenCodeConfig` clears matching `model`, strips Atelier `agent.build`/`agent.plan`, Bedrock region | modify | Same guarantees for mixed configs |
@@ -130,15 +130,15 @@ openCodeModelSelector(model: string, thinking?: Thinking): string
 
 **Adapter outputs (`src/adapters/opencode.ts`)**
 - `modelsForProvider('claude-agent')` returns `claude-agent/haiku`, `claude-agent/sonnet`, `claude-agent/opus`, `claude-agent/fable`, `claude-agent/best`.
-- `defaultSection('claude-agent')` returns session `claude-agent/opus`, sentinel `claude-agent/haiku`, oracle `claude-agent/opus`, architect `claude-agent/sonnet`, keymaker `claude-agent/sonnet`, with thinking `medium, low, xhigh, high, medium` and plan `high`.
+- `defaultSection('claude-agent')` returns session `claude-agent/opus`, sentinel `claude-agent/haiku`, oracle `claude-agent/opus`, architect `claude-agent/sonnet`, keymaker `claude-agent/sonnet`, with thinking `medium, low, xhigh, high, default` and plan `high`.
 - `promptSection` passes the combined catalog (all providers in `OPENCODE_PROVIDERS` order) to `promptForOpenCodeModels`; `provider` still seeds defaults and is persisted.
 - Agent files write `model: "<selector>"` in frontmatter using `openCodeModelSelector(agent.model, agent.thinking)`; thinking options come from `openCodeThinkingOptions`.
 - `opencode.json`:
   - top-level `model`: `config.default_model` (base ID, no variant)
   - `agent.build.model` / `agent.plan.model`: selector with each slot's thinking
-  - `provider.amazon-bedrock.options.region = 'us-east-1'` written iff `openCodeUsesProvider(config, 'amazon-bedrock')`
+  - `provider.amazon-bedrock.options.region = 'us-east-1'` written as `us-east-1` iff `openCodeUsesProvider(config, 'amazon-bedrock')` and `opencode.json` sets no region; an existing region is kept
   - `providers.openrouter.settings.cache.warming = true` written iff the session provider is `openrouter` and `warming === true`; the existing legacy `provider.openrouter` skip still applies
-- Removal (`stripOpenCodeConfig`): top-level `model` cleared only while it equals `config.default_model`; Atelier `agent.build`/`agent.plan` entries stripped while user keys remain; Bedrock `region` cleared iff `openCodeUsesProvider(config, 'amazon-bedrock')`; warming cleared under the existing exact-`true` rule.
+- Removal (`stripOpenCodeConfig`): top-level `model` cleared only while it equals `config.default_model`; Atelier `agent.build`/`agent.plan` entries stripped while user keys remain; Bedrock `region` removal deletes only the exact Atelier-owned `us-east-1` value and preserves custom regions; warming cleared under the existing exact-`true` rule.
 - Errors unchanged: invalid thinking raises `InvalidConfigError`; malformed `opencode.json` raises `HarnessConfigError`; write failures raise `FileWriteError`.
 
 **Prompt and CLI**

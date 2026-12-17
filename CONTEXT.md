@@ -16,7 +16,7 @@ _Avoid_: IDE, editor, plugin host, platform
 
 The model-hosting service or cloud provider that supplies the models used by a harness. Providers are independent of harnesses.
 
-Examples: `anthropic`, `openai`, `google`, `amazon-bedrock`, `vertexai`, `opencode-zen`, `opencode-go`
+Examples: `anthropic`, `claude-agent`, `openai`, `google`, `amazon-bedrock`, `vertexai`, `opencode-zen`, `opencode-go`
 
 _Avoid_: backend, vendor, model family
 
@@ -212,7 +212,7 @@ _Avoid_: client config, IDE config
 
 ## Resolutions
 
-- **Provider** was previously overloaded to mean both the model family for simple harnesses and the OpenCode provider selection. Provider is now always the model-hosting service. It is persisted explicitly in `OpenCodeConfig` (including `google`) and optionally in `SimpleConfig` and `AntigravityConfig` with harness defaults (`anthropic` for Claude, `openai` for Codex, `google` for Antigravity).
+- **Provider** was previously overloaded to mean both the model family for simple harnesses and the OpenCode provider selection. Provider is now always the model-hosting service. It is persisted explicitly in `OpenCodeConfig` (including `google`) and optionally in `SimpleConfig` and `AntigravityConfig` with harness defaults (`anthropic` for Claude, `openai` for Codex, `google` for Antigravity). For OpenCode, the persisted provider seeds slot defaults only; each slot's model ID determines the provider actually used.
 - **Harness** was previously conflated with provider. Harness is strictly the target AI client.
 - **Skill installation** was previously listed as an adapter responsibility. Skills are installed by the `npx skills` toolchain; the Atelier CLI does not generate skill-related files.
 - **Agent discovery** was previously proposed as dynamic scanning of `agents/*.md`. The CLI uses a static list of agent templates; dynamic scanning is not needed for this refactor.
