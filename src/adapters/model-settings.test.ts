@@ -22,7 +22,7 @@ const cases: Array<[HarnessAdapter, Provider, string[], string[], string | undef
   [opencodeAdapter, 'amazon-bedrock', ['amazon-bedrock/us.anthropic.claude-haiku-5-5', 'amazon-bedrock/us.anthropic.claude-opus-5-5', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-opus-5-5'], ['low', 'xhigh', 'high', 'default', 'medium'], 'high'],
   [opencodeAdapter, 'opencode-zen', ['opencode/deepseek-v4.1-flash', 'opencode/gemini-4-neon', 'opencode/gemini-4-hydrogen', 'opencode/deepseek-v4.1-flash', 'opencode/gemini-4-neon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
   [opencodeAdapter, 'opencode-go', ['opencode-go/deepseek-v4.1-flash', 'opencode-go/mimo-v2.6-pro', 'opencode-go/glm-5.3', 'opencode-go/deepseek-v4.1-flash', 'opencode-go/kimi-k3.1-pro'], ['low', 'on', 'high', 'high', 'low'], 'high'],
-  [opencodeAdapter, 'openrouter', ['openrouter/deepseek/deepseek-v4.1-flash-1017', 'openrouter/google/gemini-4-neon', 'openrouter/google/gemini-4-hydrogen', 'openrouter/deepseek/deepseek-v4.1-flash-1017', 'openrouter/google/gemini-4-neon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
+  [opencodeAdapter, 'openrouter', ['openrouter/deepseek/deepseek-v4.1-flash-1214', 'openrouter/google/gemini-4-neon', 'openrouter/google/gemini-4-hydrogen', 'openrouter/deepseek/deepseek-v4.1-flash-1214', 'openrouter/google/gemini-4-neon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
   [opencodeAdapter, 'google', ['google/gemini-3.5-flash-lite', 'google/gemini-4-neon', 'google/gemini-4-hydrogen', 'google/gemini-4-hydrogen', 'google/gemini-4-neon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
 ];
 
@@ -203,6 +203,7 @@ describe('model and thinking settings', () => {
     expect(recommendedThinking('gpt-6.2-astra', 'oracle')).toEqual(['xhigh']);
     expect(thinkingChoices('opencode', 'opencode-go/kimi-k3.1-pro')).toEqual(['default', 'low', 'high', 'max']);
     expect(thinkingChoices('opencode', 'openrouter/deepseek/deepseek-v4.1-flash-1017')).toEqual(['default', 'low', 'high', 'max']);
+    expect(thinkingChoices('opencode', 'openrouter/deepseek/deepseek-v4.1-flash-1214')).toEqual(['default', 'low', 'high', 'max']);
     expect(thinkingChoices('opencode', 'opencode-go/minimax-m3.1-flash')).toContain('xhigh');
     expect(thinkingChoices('opencode', 'google/gemini-4-argon')).toEqual(['default', 'low', 'medium', 'high']);
     expect(thinkingChoices('opencode', 'opencode/grok-4.7')).toContain('xhigh');
