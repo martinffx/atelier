@@ -6,8 +6,8 @@ import { SimpleConfigSchema, ClaudeConfigSchema, CodexConfigSchema, OpenCodeConf
 export type Harness = typeof Harness[number];
 export type AgentName = typeof AGENT_NAMES[number];
 
-export type Provider = 'anthropic' | 'opencode-zen' | 'opencode-go' | 'amazon-bedrock' | 'openai' | 'openrouter' | 'google';
-export type OpenCodeProvider = 'opencode-zen' | 'opencode-go' | 'amazon-bedrock' | 'openai' | 'openrouter' | 'google';
+export type Provider = 'anthropic' | 'opencode-zen' | 'opencode-go' | 'amazon-bedrock' | 'openai' | 'openrouter' | 'google' | 'claude-agent';
+export type OpenCodeProvider = 'opencode-zen' | 'opencode-go' | 'amazon-bedrock' | 'openai' | 'openrouter' | 'google' | 'claude-agent';
 
 export interface ProviderChoice {
   name: string;

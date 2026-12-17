@@ -218,6 +218,10 @@ describe('prompt', () => {
     expect(guardProvider('openai')).toBe('openai');
   });
 
+  it('accepts Claude Agent as an opencode provider', () => {
+    expect(guardProvider('claude-agent')).toBe('claude-agent');
+  });
+
   it('formatFileList renders exists marker', () => {
     const files = [
       { path: '~/.claude/settings.json', exists: true },

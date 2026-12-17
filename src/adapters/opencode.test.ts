@@ -4,6 +4,8 @@ import { tmpdir } from 'os';
 import { dirname, join } from 'path';
 import { opencodeAdapter, getOpencodeRoot } from './opencode.js';
 import { getGlobalOpencodeDir } from '../services/paths.js';
+import { guardProvider } from '../services/prompt.js';
+import type { OpenCodeConfig } from '../types.js';
 
 const section = (provider?: Parameters<typeof opencodeAdapter.defaultSection>[0]) => opencodeAdapter.defaultSection(provider);
 
@@ -48,6 +50,64 @@ describe('opencode adapter', () => {
       { template: 'keymaker', name: 'keymaker', model: 'openai/gpt-6.2-sol', thinking: 'medium' },
     ]);
     expect(models.every(model => model.startsWith('openai/'))).toBe(true);
+  });
+
+  it('exposes Claude Agent models and defaults', () => {
+    const claude = opencodeAdapter.defaultSection('claude-agent');
+    expect(claude.provider).toBe('claude-agent');
+    expect(claude.default_model).toBe('claude-agent/opus');
+    expect(claude.build_thinking).toBe('medium');
+    expect((claude as OpenCodeConfig).plan_thinking).toBe('high');
+    expect(claude.agents).toEqual([
+      { template: 'sentinel', name: 'sentinel', model: 'claude-agent/haiku', thinking: 'low' },
+      { template: 'oracle', name: 'oracle', model: 'claude-agent/opus', thinking: 'xhigh' },
+      { template: 'architect', name: 'architect', model: 'claude-agent/sonnet', thinking: 'high' },
+      { template: 'keymaker', name: 'keymaker', model: 'claude-agent/sonnet', thinking: 'default' },
+    ]);
+    expect(opencodeAdapter.modelsForProvider('claude-agent')).toEqual([
+      'claude-agent/haiku', 'claude-agent/sonnet', 'claude-agent/opus', 'claude-agent/fable', 'claude-agent/best',
+    ]);
+  });
+
+  it('writes Claude Agent variant selectors in agent frontmatter without thinking options', () => {
+    opencodeAdapter.installAgents(section('claude-agent'), basePath);
+    const agentsDir = join(getOpencodeRoot(basePath), 'agent');
+    const expected: Record<string, string> = {
+      sentinel: 'claude-agent/haiku#low',
+      oracle: 'claude-agent/opus#xhigh',
+      architect: 'claude-agent/sonnet#high',
+      keymaker: 'claude-agent/sonnet',
+    };
+    for (const [name, model] of Object.entries(expected)) {
+      const frontmatter = readFileSync(join(agentsDir, `${name}.md`), 'utf-8').split('---')[1] ?? '';
+      expect(frontmatter).toContain(`model: ${JSON.stringify(model)}\n`);
+      for (const key of ['effort', 'reasoningEffort', 'reasoning', 'reasoningConfig', 'thinking', 'thinkingConfig']) {
+        expect(frontmatter).not.toContain(`${key}:`);
+      }
+    }
+  });
+
+  it('writes claude-agent/opus#high in an agent file for high thinking', () => {
+    const base = section('claude-agent') as OpenCodeConfig;
+    const config: OpenCodeConfig = {
+      ...base,
+      agents: base.agents.map(agent => agent.name === 'oracle' ? { ...agent, model: 'claude-agent/opus', thinking: 'high' } : agent),
+    };
+    opencodeAdapter.installAgents(config, basePath);
+    const frontmatter = readFileSync(join(getOpencodeRoot(basePath), 'agent', 'oracle.md'), 'utf-8').split('---')[1] ?? '';
+    expect(frontmatter).toContain('model: "claude-agent/opus#high"');
+  });
+
+  it('mergeHarnessConfig writes the base Claude Agent session model and variant selectors', () => {
+    opencodeAdapter.mergeHarnessConfig(section('claude-agent'), basePath);
+    const content = JSON.parse(readFileSync(join(basePath, 'opencode.json'), 'utf-8'));
+    expect(content.model).toBe('claude-agent/opus');
+    expect(content.agent.build).toEqual({ mode: 'primary', model: 'claude-agent/opus#medium' });
+    expect(content.agent.plan).toEqual({ mode: 'primary', model: 'claude-agent/opus#high' });
+  });
+
+  it('guardProvider accepts claude-agent', () => {
+    expect(guardProvider('claude-agent')).toBe('claude-agent');
   });
 
   describe('openrouter warming', () => {

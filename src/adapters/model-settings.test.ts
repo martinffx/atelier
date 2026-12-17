@@ -9,7 +9,7 @@ import { codexAdapter } from './codex.js';
 import { opencodeAdapter } from './opencode.js';
 import { antigravityAdapter } from './antigravity.js';
 import { ANTIGRAVITY_AGENT_MODELS, AntigravityConfigSchema, ClaudeConfigSchema, CodexConfigSchema, OpenCodeConfigSchema } from '../utils/schemas.js';
-import { thinkingChoices, openCodeThinkingOptions, recommendedThinking, defaultThinking, avoidsProviderDefault } from '../utils/thinking.js';
+import { thinkingChoices, openCodeThinkingOptions, recommendedThinking, defaultThinking, avoidsProviderDefault, OPENCODE_THINKING_KEYS } from '../utils/thinking.js';
 import { AGENT_NAMES } from '../constants.js';
 import type { Harness, HarnessAdapter, SimpleConfig, CodexConfig, OpenCodeConfig, Provider } from '../types.js';
 
@@ -24,6 +24,7 @@ const cases: Array<[HarnessAdapter, Provider, string[], string[], string | undef
   [opencodeAdapter, 'opencode-go', ['opencode-go/deepseek-v4.1-flash', 'opencode-go/mimo-v2.6-pro', 'opencode-go/glm-5.3', 'opencode-go/deepseek-v4.1-flash', 'opencode-go/kimi-k3.1-pro'], ['low', 'on', 'high', 'high', 'low'], 'high'],
   [opencodeAdapter, 'openrouter', ['openrouter/deepseek/deepseek-v4.1-flash-1214', 'openrouter/google/gemini-4-neon', 'openrouter/google/gemini-4-hydrogen', 'openrouter/deepseek/deepseek-v4.1-flash-1214', 'openrouter/google/gemini-4-neon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
   [opencodeAdapter, 'google', ['google/gemini-3.5-flash-lite', 'google/gemini-4-neon', 'google/gemini-4-hydrogen', 'google/gemini-4-hydrogen', 'google/gemini-4-neon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
+  [opencodeAdapter, 'claude-agent', ['claude-agent/haiku', 'claude-agent/opus', 'claude-agent/sonnet', 'claude-agent/sonnet', 'claude-agent/opus'], ['low', 'xhigh', 'high', 'default', 'medium'], 'high'],
 ];
 
 // Where each OpenCode provider carries the selected effort in its native options.
@@ -33,10 +34,14 @@ const effortOf = (provider: Provider, o: any): unknown =>
     : provider === 'google' ? o.thinkingConfig?.thinkingLevel
     : o.reasoningEffort;
 
+// Claude Agent carries effort as a selector variant; other providers write the base model.
+const selectorOf = (provider: Provider, model: string, thinking: string | undefined): string =>
+  provider === 'claude-agent' && thinking !== undefined && thinking !== 'default' ? `${model}#${thinking}` : model;
+
 describe('model and thinking settings', () => {
   it('every role default appears in its adapter catalog', () => {
     const roles = ['default_model', ...AGENT_NAMES.map(n => `agent:${n}`)];
-    const sections: Array<[HarnessAdapter, Provider | undefined]> = [[claudeAdapter, undefined], [codexAdapter, undefined], ...(['opencode-zen', 'opencode-go', 'amazon-bedrock', 'openai', 'openrouter', 'google'] as Provider[]).map(p => [opencodeAdapter, p] as [HarnessAdapter, Provider])];
+    const sections: Array<[HarnessAdapter, Provider | undefined]> = [[claudeAdapter, undefined], [codexAdapter, undefined], ...(['opencode-zen', 'opencode-go', 'amazon-bedrock', 'openai', 'openrouter', 'google', 'claude-agent'] as Provider[]).map(p => [opencodeAdapter, p] as [HarnessAdapter, Provider])];
     for (const [adapter, provider] of sections) {
       const section = adapter.defaultSection(provider) as SimpleConfig;
       const catalog = adapter.modelsForProvider(provider);
@@ -74,12 +79,14 @@ describe('model and thinking settings', () => {
           const file = join(root, `.${adapter.name}`, adapter.name === 'opencode' ? 'agent' : 'agents', `${agent.name}.${adapter.name === 'codex' ? 'toml' : 'md'}`);
           const raw = readFileSync(file, 'utf8');
           const data = adapter.name === 'codex' ? TOML.parse(raw) : matter(raw).data;
-          expect(data.model).toBe(models[index]);
+          expect(data.model).toBe(selectorOf(provider, models[index], levels[index]));
           if (adapter.name === 'codex') expect(data.model_reasoning_effort).toBe(levels[index]);
           else if (adapter.name === 'claude') expect(data.effort).toBe(levels[index] === 'default' ? undefined : levels[index]);
           else {
             expect(data.temperature).toBeUndefined();
-            if (provider === 'opencode-go' && index === 1) expect(data.thinking).toEqual({ type: 'enabled' });
+            if (provider === 'claude-agent') {
+              for (const key of OPENCODE_THINKING_KEYS) expect(data[key]).toBeUndefined();
+            } else if (provider === 'opencode-go' && index === 1) expect(data.thinking).toEqual({ type: 'enabled' });
             else expect(effortOf(provider, data)).toBe(levels[index] === 'default' ? undefined : levels[index]);
           }
         });
@@ -94,11 +101,19 @@ describe('model and thinking settings', () => {
           expect(native.model_reasoning_effort).toBe(levels[4]);
           expect(native.plan_mode_reasoning_effort).toBe(plan);
         } else {
+          expect(native.model).toBe(models[4]);
           expect(native.agent.plan.mode).toBe('primary');
-          expect(native.agent.plan.model).toBe(models[4]);
-          expect(effortOf(provider, native.agent.plan)).toBe(plan);
-          expect(native.agent.build.model).toBe(models[4]);
-          expect(effortOf(provider, native.agent.build)).toBe(levels[4]);
+          expect(native.agent.plan.model).toBe(selectorOf(provider, models[4], plan));
+          expect(native.agent.build.model).toBe(selectorOf(provider, models[4], levels[4]));
+          if (provider === 'claude-agent') {
+            for (const key of OPENCODE_THINKING_KEYS) {
+              expect(native.agent.plan[key]).toBeUndefined();
+              expect(native.agent.build[key]).toBeUndefined();
+            }
+          } else {
+            expect(effortOf(provider, native.agent.plan)).toBe(plan);
+            expect(effortOf(provider, native.agent.build)).toBe(levels[4]);
+          }
         }
         adapter.remove(config, root);
         expect(existsSync(nativePath)).toBe(false);
@@ -139,6 +154,12 @@ describe('model and thinking settings', () => {
     expect(openCodeThinkingOptions('openai/gpt-6-luna', 'off')).toEqual({ reasoningEffort: 'none' });
     expect(openCodeThinkingOptions('opencode-go/mimo-v2.6-pro', 'off')).toEqual({ thinking: { type: 'disabled' } });
     expect(openCodeThinkingOptions('opencode/claude-opus-5-5', 'high')).toEqual({ effort: 'high' });
+    expect(openCodeThinkingOptions('claude-agent/opus', 'high')).toEqual({});
+    const claudeAgent = opencodeAdapter.defaultSection('claude-agent') as OpenCodeConfig;
+    expect(OpenCodeConfigSchema.safeParse(claudeAgent).success).toBe(true);
+    expect(OpenCodeConfigSchema.safeParse({ ...claudeAgent, build_thinking: 'off' }).success).toBe(false);
+    expect(OpenCodeConfigSchema.safeParse({ ...claudeAgent, plan_thinking: 'off' }).success).toBe(false);
+    expect(OpenCodeConfigSchema.safeParse({ ...claudeAgent, agents: [{ ...claudeAgent.agents[0], thinking: 'off' }] }).success).toBe(false);
   });
 
   it('only recommends levels the harness supports, and matches aliases and Bedrock ids', () => {
