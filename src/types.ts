@@ -1,13 +1,13 @@
 import type { z } from 'zod';
 import type inquirer from 'inquirer';
 import { AGENT_NAMES, Harness } from './constants.js';
-import { SimpleConfigSchema, ClaudeConfigSchema, CodexConfigSchema, OpenCodeConfigSchema, AntigravityConfigSchema } from './utils/schemas.js';
+import { OPENCODE_PROVIDERS, SimpleConfigSchema, ClaudeConfigSchema, CodexConfigSchema, OpenCodeConfigSchema, AntigravityConfigSchema } from './utils/schemas.js';
 
 export type Harness = typeof Harness[number];
 export type AgentName = typeof AGENT_NAMES[number];
 
 export type Provider = 'anthropic' | 'opencode-zen' | 'opencode-go' | 'amazon-bedrock' | 'openai' | 'openrouter' | 'google' | 'claude-agent';
-export type OpenCodeProvider = 'opencode-zen' | 'opencode-go' | 'amazon-bedrock' | 'openai' | 'openrouter' | 'google' | 'claude-agent';
+export type OpenCodeProvider = typeof OPENCODE_PROVIDERS[number];
 
 export interface ProviderChoice {
   name: string;

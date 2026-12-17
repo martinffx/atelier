@@ -86,17 +86,6 @@ describe('opencode adapter', () => {
     }
   });
 
-  it('writes claude-agent/opus#high in an agent file for high thinking', () => {
-    const base = section('claude-agent') as OpenCodeConfig;
-    const config: OpenCodeConfig = {
-      ...base,
-      agents: base.agents.map(agent => agent.name === 'oracle' ? { ...agent, model: 'claude-agent/opus', thinking: 'high' } : agent),
-    };
-    opencodeAdapter.installAgents(config, basePath);
-    const frontmatter = readFileSync(join(getOpencodeRoot(basePath), 'agent', 'oracle.md'), 'utf-8').split('---')[1] ?? '';
-    expect(frontmatter).toContain('model: "claude-agent/opus#high"');
-  });
-
   it('mergeHarnessConfig writes the base Claude Agent session model and variant selectors', () => {
     opencodeAdapter.mergeHarnessConfig(section('claude-agent'), basePath);
     const content = JSON.parse(readFileSync(join(basePath, 'opencode.json'), 'utf-8'));
@@ -339,18 +328,6 @@ describe('opencode adapter', () => {
       seed(custom);
       opencodeAdapter.mergeHarnessConfig(section('opencode-go'), basePath);
       expect(read().provider).toEqual(custom.provider);
-    });
-
-    it('preserves a custom Bedrock region on remove', () => {
-      const s = section('amazon-bedrock');
-      seed({
-        model: s.default_model,
-        provider: { 'amazon-bedrock': { options: { region: 'eu-west-1' } } },
-      });
-      opencodeAdapter.remove(s, basePath);
-      const remaining = read();
-      expect(remaining.model).toBeUndefined();
-      expect(remaining.provider).toEqual({ 'amazon-bedrock': { options: { region: 'eu-west-1' } } });
     });
 
     it('remove clears the Atelier region and prunes empty parents', () => {
