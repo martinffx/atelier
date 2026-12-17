@@ -21,7 +21,7 @@ export function thinkingChoices(harness: Harness, model: string, session = false
     return ['default', 'low', 'medium', 'high', 'xhigh', ...(harness === 'claude' && session ? [] : ['max'] as const)];
   }
   if (harness === 'opencode') {
-    if (/^(glm-5\.[34](-flash)?|kimi-k3(\.1-pro)?|deepseek-v4(\.1-flash(-1017)?|-pro))$/.test(id)) return ['default', 'low', 'high', 'max'];
+    if (/^(glm-5\.[34](-flash)?|kimi-k3(\.1-pro)?|deepseek-v4(\.1-flash(-1017|-1214)?|-pro))$/.test(id)) return ['default', 'low', 'high', 'max'];
     if (/^(mimo-v2\.6-(pro|flash)(-free)?|minimax-m3(-free)?)$/.test(id)) return ['default', 'off', 'on'];
     if (id === 'minimax-m3.1-flash') return ['default', 'low', 'medium', 'high', 'xhigh', 'max'];
     if (/^(gemini-4-(argon|carbon)(-contributor)?|gemini-3\.[5-8]-flash(-lite)?)$/.test(id)) return ['default', 'low', 'medium', 'high'];
@@ -55,7 +55,7 @@ const BEAM = /^beam-(free|1\.0-501b-a23b)$/;
 const RECOMMENDED: Array<[RegExp, Thinking[][]]> = [
   [KIMI, [['low'], ['low'], ['high'], ['high'], ['low', 'high']]],
   [/^gemini-(4-(argon|carbon|neon|hydrogen)(-contributor)?|\d(\.\d)?-flash(-lite)?)$/, [['medium'], ['low'], ['high'], ['high'], ['high', 'medium']]],
-  [/^deepseek-v4(\.1-flash(-1017)?|-pro)$/, [['high'], ['low'], ['high'], ['high'], ['high']]],
+  [/^deepseek-v4(\.1-flash(-1017|-1214)?|-pro)$/, [['high'], ['low'], ['high'], ['high'], ['high']]],
   [/^gpt-6(\.[12])?-sol$/, [['medium'], ['low'], ['xhigh', 'high'], ['high'], ['medium']]],
   [/^gpt-6(\.[12])?-(terra|luna)$/, [['medium'], ['low'], ['high'], ['high'], ['medium']]],
   [/^gpt-6(\.[12])?-astra$/, [['high'], ['low'], ['xhigh'], ['high'], ['medium']]],

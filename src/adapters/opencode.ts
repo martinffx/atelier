@@ -48,7 +48,7 @@ const PROVIDER_MODELS: Record<OpenCodeProvider, readonly string[]> = {
     'google/gemini-4-argon', 'google/gemini-4-neon', 'google/gemini-4-hydrogen', 'google/gemini-4-carbon', 'google/gemini-3.8-flash',
     'z-ai/glm-5.4', 'z-ai/glm-5.3', 'z-ai/glm-5.3-flash',
     'moonshotai/kimi-k3.1-pro', 'moonshotai/kimi-k3',
-    'deepseek/deepseek-v4.1-flash-1017', 'deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4-pro',
+    'deepseek/deepseek-v4.1-flash-1214', 'deepseek/deepseek-v4.1-flash-1017', 'deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4-pro',
     'x-ai/grok-4.7', 'minimax/minimax-m3.1-flash', 'minimax/minimax-m3',
     'qwen/qwen3.8-flash', 'qwen/qwen3.8-max-0902', 'qwen/qwen3.8-max-prime', 'xiaomi/mimo-v2.6-pro', 'mistralai/mistral-large-4-0',
     'thinkingmachines/inkling', 'thinkingmachines/inkling-small',
@@ -83,8 +83,8 @@ const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_N
     default: 'openai/gpt-6.2-sol',
   },
   openrouter: {
-    sentinel: 'openrouter/deepseek/deepseek-v4.1-flash-1017', oracle: 'openrouter/google/gemini-4-neon', architect: 'openrouter/google/gemini-4-hydrogen',
-    keymaker: 'openrouter/deepseek/deepseek-v4.1-flash-1017',
+    sentinel: 'openrouter/deepseek/deepseek-v4.1-flash-1214', oracle: 'openrouter/google/gemini-4-neon', architect: 'openrouter/google/gemini-4-hydrogen',
+    keymaker: 'openrouter/deepseek/deepseek-v4.1-flash-1214',
     default: 'openrouter/google/gemini-4-neon',
   },
   google: {

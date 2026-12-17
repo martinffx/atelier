@@ -132,7 +132,7 @@ New configurations use the following defaults (December 2026). Each entry is **m
 | OpenCode / Bedrock | Haiku 5.5 / low | Opus 5.5 / xhigh | Sonnet 5.5 / high | Sonnet 5.5 / default | Opus 5.5 / medium | Opus 5.5 / high |
 | OpenCode / Zen | DeepSeek V4.1 Flash / low | Gemini 4 Neon / high | Gemini 4 Hydrogen / high | DeepSeek V4.1 Flash / high | Gemini 4 Neon / medium | Gemini 4 Neon / high |
 | OpenCode / Go | DeepSeek V4.1 Flash / low | MiMo V2.6 Pro / on | GLM 5.3 / high | DeepSeek V4.1 Flash / high | Kimi K3.1 Pro / low | Kimi K3.1 Pro / high |
-| OpenCode / OpenRouter | DeepSeek V4.1 Flash (1017) / low | Gemini 4 Neon / high | Gemini 4 Hydrogen / high | DeepSeek V4.1 Flash (1017) / high | Gemini 4 Neon / medium | Gemini 4 Neon / high |
+| OpenCode / OpenRouter | DeepSeek V4.1 Flash (1214) / low | Gemini 4 Neon / high | Gemini 4 Hydrogen / high | DeepSeek V4.1 Flash (1214) / high | Gemini 4 Neon / medium | Gemini 4 Neon / high |
 | OpenCode / Google | Gemini 3.5 Flash Lite / low | Gemini 4 Neon / high | Gemini 4 Hydrogen / high | Gemini 4 Hydrogen / high | Gemini 4 Neon / medium | Gemini 4 Neon / high |
 | Antigravity | flash_lite / — | pro / — | inherit / — | flash / — | Orchestrator (Neon) / default | Orchestrator (Neon) / default (one session level) |
 
