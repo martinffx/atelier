@@ -44,7 +44,7 @@ describe('opencode adapter', () => {
     expect(openAiSection.default_model).toBe('openai/gpt-6.2-sol');
     expect(openAiSection.agents).toEqual([
       { template: 'sentinel', name: 'sentinel', model: 'openai/gpt-6.1-terra', thinking: 'low' },
-      { template: 'oracle', name: 'oracle', model: 'openai/gpt-6.2-astra', thinking: 'xhigh' },
+      { template: 'oracle', name: 'oracle', model: 'openai/gpt-6.3-astra', thinking: 'xhigh' },
       { template: 'architect', name: 'architect', model: 'openai/gpt-6.2-sol', thinking: 'high' },
       { template: 'keymaker', name: 'keymaker', model: 'openai/gpt-6.2-sol', thinking: 'medium' },
     ]);

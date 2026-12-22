@@ -13,30 +13,32 @@ export function thinkingChoices(harness: Harness, model: string, session = false
     return ['default'];
   }
   const id = modelId(model);
-  if (/gpt-6(\.[12])?-(astra|sol|luna|terra)$/.test(id)) {
+  if (/gpt-6(\.[123])?-(astra|sol|luna|terra)$/.test(id)) {
     // Astra and GPT 6.1/6.2 Sol reason on every request, so they cannot be switched off.
     return ['default', ...(/astra$|6\.[12]-sol$/.test(id) ? [] : ['off'] as const), 'low', 'medium', 'high', 'xhigh', 'max'];
   }
-  if (/^(opus|opusplan|sonnet|haiku|fable|best)$/.test(id) || /claude-(opus-5[-.]5|fable-5[-.]1|sonnet-5[-.]5|haiku-5[-.]5)$/.test(id)) {
+  if (/^(opus|opusplan|sonnet|haiku|fable|best)$/.test(id) || /claude-(opus-5[-.][56]|fable-5[-.][12]|sonnet-5[-.][56]|haiku-5[-.]5)$/.test(id)) {
     return ['default', 'low', 'medium', 'high', 'xhigh', ...(harness === 'claude' && session ? [] : ['max'] as const)];
   }
   if (harness === 'opencode') {
     if (/^(glm-5\.[34](-flash)?|kimi-k3(\.1-pro)?|deepseek-v4(\.1-flash(-1017|-1214)?|-pro))$/.test(id)) return ['default', 'low', 'high', 'max'];
     if (/^(mimo-v2\.6-(pro|flash)(-free)?|minimax-m3(-free)?)$/.test(id)) return ['default', 'off', 'on'];
-    if (id === 'minimax-m3.1-flash') return ['default', 'low', 'medium', 'high', 'xhigh', 'max'];
+    if (/^(minimax-m(3\.1-flash|4)|step-5)$/.test(id)) return ['default', 'low', 'medium', 'high', 'xhigh', 'max'];
     if (/^(gemini-4-(argon|carbon)(-contributor)?|gemini-3\.[5-8]-flash(-lite)?)$/.test(id)) return ['default', 'low', 'medium', 'high'];
-    if (/^gemini-4-(neon|hydrogen)$/.test(id)) return ['default', 'low', 'medium', 'high', 'xhigh'];
+    if (/^gemini-(4-(neon|hydrogen)|helium)$/.test(id)) return ['default', 'low', 'medium', 'high', 'xhigh'];
     if (id === 'grok-4.7') return ['default', 'low', 'medium', 'high', 'xhigh'];
     if (/^mistral-large-4(-0)?$/.test(id)) return ['default', 'off', 'high'];
+    if (id === 'inkling-2-small') return ['default', 'low', 'medium', 'high', 'max'];
     if (/^inkling(-2)?(-small)?(-free)?$/.test(id)) return ['default', 'off', 'low', 'medium', 'high', 'max'];
     if (/^muse-(spark-1\.3(-contributor)?|wonder(-1\.0)?)$/.test(id)) return ['default', 'low', 'medium', 'high', 'xhigh', 'max'];
     if (id === 'muse-spark-open') return ['default', 'low', 'medium', 'high', 'xhigh'];
     if (/^nemotron-3\.5-super-vl(-free)?$/.test(id)) return ['default', 'off', 'low', 'medium', 'high', 'xhigh'];
+    if (id === 'qwen4-max') return ['default', 'off', 'low', 'high', 'xhigh'];
     if (id === 'qwen3.8-max') return ['default', 'off', 'low', 'medium', 'xhigh'];
     if (/^qwen3\.8-max-(0902|prime)$/.test(id)) return ['default', 'low', 'medium', 'high', 'xhigh'];
     if (id === 'hy4') return ['default', 'off', 'high'];
     if (id === 'step-5-preview') return ['default', 'low', 'medium', 'high'];
-    if (id === 'ling-3.1-flash') return ['default', 'off', 'on'];
+    if (/^ling-3\.[12]-flash$/.test(id)) return ['default', 'off', 'on'];
     if (/^beam-(free|1\.0-501b-a23b)$/.test(id)) return ['default', 'low', 'medium', 'high', 'xhigh', 'max'];
   }
   return ['default'];
@@ -54,11 +56,11 @@ const BEAM = /^beam-(free|1\.0-501b-a23b)$/;
 // Where a cell has two levels, the first is the preselected default and the second the alternate.
 const RECOMMENDED: Array<[RegExp, Thinking[][]]> = [
   [KIMI, [['low'], ['low'], ['high'], ['high'], ['low', 'high']]],
-  [/^gemini-(4-(argon|carbon|neon|hydrogen)(-contributor)?|\d(\.\d)?-flash(-lite)?)$/, [['medium'], ['low'], ['high'], ['high'], ['high', 'medium']]],
+  [/^gemini-(helium|4-(argon|carbon|neon|hydrogen)(-contributor)?|\d(\.\d)?-flash(-lite)?)$/, [['medium'], ['low'], ['high'], ['high'], ['high', 'medium']]],
   [/^deepseek-v4(\.1-flash(-1017|-1214)?|-pro)$/, [['high'], ['low'], ['high'], ['high'], ['high']]],
-  [/^gpt-6(\.[12])?-sol$/, [['medium'], ['low'], ['xhigh', 'high'], ['high'], ['medium']]],
-  [/^gpt-6(\.[12])?-(terra|luna)$/, [['medium'], ['low'], ['high'], ['high'], ['medium']]],
-  [/^gpt-6(\.[12])?-astra$/, [['high'], ['low'], ['xhigh'], ['high'], ['medium']]],
+  [/^gpt-6(\.[123])?-sol$/, [['medium'], ['low'], ['xhigh', 'high'], ['high'], ['medium']]],
+  [/^gpt-6(\.[123])?-(terra|luna)$/, [['medium'], ['low'], ['high'], ['high'], ['medium']]],
+  [/^gpt-6(\.[123])?-astra$/, [['high'], ['low'], ['xhigh'], ['high'], ['medium']]],
   [/^(opus|opusplan|fable|best)$|(^|\.)claude-(opus|fable)-/, [['medium'], ['low'], ['xhigh'], ['high'], ['medium']]],
   [/^(sonnet|haiku)$|(^|\.)claude-(sonnet|haiku)-/, [['medium'], ['low', 'default'], ['high'], ['high'], ['default']]],
   [/^glm-5\.[34](-flash)?$/, [['high'], ['low'], ['high'], ['high'], ['high']]],
@@ -66,13 +68,14 @@ const RECOMMENDED: Array<[RegExp, Thinking[][]]> = [
   [/^grok-4\.7$/, [['medium'], ['low'], ['high'], ['high'], ['medium']]],
   [/^inkling(-2)?-small(-free)?$/, [['medium'], ['low'], ['high'], ['high'], ['high']]],
   [/^mimo-v2\.6-(pro|flash)(-free)?$/, [['on'], ['off'], ['on'], ['on'], ['on']]],
-  [/^minimax-m3\.1-flash$/, [['medium'], ['low'], ['high'], ['high'], ['high']]],
+  [/^minimax-m(3\.1-flash|4)$/, [['medium'], ['low'], ['high'], ['high'], ['high']]],
   [/^mistral-large-4(-0)?$/, [['high'], ['off'], ['high'], ['high'], ['high']]],
   [/^nemotron-3\.5-super-vl(-free)?$/, [['medium'], ['low'], ['high'], ['high'], ['high']]],
+  [/^qwen4-max$/, [['high'], ['low'], ['xhigh'], ['high', 'xhigh'], ['high']]],
   [/^qwen3\.8-max(-0902|-prime)?$/, [['medium'], ['low'], ['xhigh'], ['high', 'xhigh'], ['medium']]],
   [/^hy4$/, [['high'], ['off'], ['high'], ['high'], ['high']]],
-  [/^step-5-preview$/, [['medium'], ['low'], ['high'], ['high'], ['high', 'medium']]],
-  [/^ling-3\.1-flash$/, [['on'], ['off'], ['on'], ['on'], ['on']]],
+  [/^step-5(-preview)?$/, [['medium'], ['low'], ['high'], ['high'], ['high', 'medium']]],
+  [/^ling-3\.[12]-flash$/, [['on'], ['off'], ['on'], ['on'], ['on']]],
   [BEAM, [['low'], ['low'], ['high'], ['high'], ['low', 'high']]],
 ];
 
@@ -110,7 +113,12 @@ export function codexThinking(thinking: Thinking | undefined, legacy?: string): 
 }
 
 export function claudeModel(model: string): string {
-  return ({ opus: 'claude-opus-5-5', fable: 'claude-fable-5-1', best: 'claude-fable-5-1', sonnet: 'claude-sonnet-5-5', haiku: 'claude-haiku-5-5' } as Record<string, string>)[model] ?? model;
+  return ({ opus: 'claude-opus-5-6', fable: 'claude-fable-5-2', best: 'claude-opus-5-6', sonnet: 'claude-sonnet-5-6', haiku: 'claude-haiku-5-5' } as Record<string, string>)[model] ?? model;
+}
+
+// The id earlier Atelier versions wrote session effort under for an alias; undefined when it has not moved.
+export function previousClaudeModel(model: string): string | undefined {
+  return ({ opus: 'claude-opus-5-5', fable: 'claude-fable-5-1', best: 'claude-fable-5-1', sonnet: 'claude-sonnet-5-5' } as Record<string, string>)[model];
 }
 
 export const OPENCODE_THINKING_KEYS = ['reasoningEffort', 'thinking', 'effort', 'reasoningConfig', 'reasoning', 'thinkingConfig'] as const;

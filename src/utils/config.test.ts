@@ -360,7 +360,7 @@ describe('config', () => {
     expect(sentinel?.model).toBe('gpt-6.1-terra');
 
     const oracle = config.codex?.agents.find(a => a.name === 'oracle');
-    expect(oracle?.model).toBe('gpt-6.2-astra');
+    expect(oracle?.model).toBe('gpt-6.3-astra');
 
     const architect = config.codex?.agents.find(a => a.name === 'architect');
     expect(architect?.model).toBe('gpt-6.2-sol');

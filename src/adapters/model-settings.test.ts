@@ -9,16 +9,16 @@ import { codexAdapter } from './codex.js';
 import { opencodeAdapter } from './opencode.js';
 import { antigravityAdapter } from './antigravity.js';
 import { ANTIGRAVITY_AGENT_MODELS, AntigravityConfigSchema, ClaudeConfigSchema, CodexConfigSchema, OpenCodeConfigSchema } from '../utils/schemas.js';
-import { thinkingChoices, openCodeThinkingOptions, recommendedThinking, defaultThinking, avoidsProviderDefault, OPENCODE_THINKING_KEYS } from '../utils/thinking.js';
+import { claudeModel, type Thinking, thinkingChoices, openCodeThinkingOptions, recommendedThinking, defaultThinking, avoidsProviderDefault, OPENCODE_THINKING_KEYS } from '../utils/thinking.js';
 import { AGENT_NAMES } from '../constants.js';
 import type { Harness, HarnessAdapter, SimpleConfig, CodexConfig, OpenCodeConfig, Provider } from '../types.js';
 
 // Each row: the four agent models then the single session model; the four agent levels then the build thinking;
 // then the plan thinking (Claude has no plan setting).
 const cases: Array<[HarnessAdapter, Provider, string[], string[], string | undefined]> = [
-  [claudeAdapter, 'anthropic', ['haiku', 'opus', 'sonnet', 'sonnet', 'claude-opus-5-5'], ['low', 'xhigh', 'high', 'default', 'medium'], undefined],
-  [codexAdapter, 'openai', ['gpt-6.1-terra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.2-sol', 'gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
-  [opencodeAdapter, 'openai', ['openai/gpt-6.1-terra', 'openai/gpt-6.2-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6.2-sol', 'openai/gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
+  [claudeAdapter, 'anthropic', ['haiku', 'opus', 'sonnet', 'sonnet', 'claude-opus-5-6'], ['low', 'xhigh', 'high', 'default', 'medium'], undefined],
+  [codexAdapter, 'openai', ['gpt-6.1-terra', 'gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.2-sol', 'gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
+  [opencodeAdapter, 'openai', ['openai/gpt-6.1-terra', 'openai/gpt-6.3-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6.2-sol', 'openai/gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
   [opencodeAdapter, 'amazon-bedrock', ['amazon-bedrock/us.anthropic.claude-haiku-5-5', 'amazon-bedrock/us.anthropic.claude-opus-5-5', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-opus-5-5'], ['low', 'xhigh', 'high', 'default', 'medium'], 'high'],
   [opencodeAdapter, 'opencode-zen', ['opencode/deepseek-v4.1-flash', 'opencode/gemini-4-neon', 'opencode/gemini-4-hydrogen', 'opencode/deepseek-v4.1-flash', 'opencode/gemini-4-neon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
   [opencodeAdapter, 'opencode-go', ['opencode-go/deepseek-v4.1-flash', 'opencode-go/mimo-v2.6-pro', 'opencode-go/glm-5.3', 'opencode-go/deepseek-v4.1-flash', 'opencode-go/kimi-k3.1-pro'], ['low', 'on', 'high', 'high', 'low'], 'high'],
@@ -175,6 +175,9 @@ describe('model and thinking settings', () => {
       ['opencode', 'google/gemini-4-neon'], ['opencode', 'google/gemini-4-hydrogen'], ['opencode', 'google/gemini-4-carbon'],
       ['opencode', 'openrouter/google/gemini-4-neon'], ['opencode', 'openrouter/google/gemini-4-hydrogen'], ['opencode', 'openrouter/google/gemini-4-carbon'],
       ['opencode', 'openrouter/z-ai/glm-5.4'],
+      ['claude', 'claude-sonnet-5-6'], ['codex', 'gpt-6.3-astra'], ['opencode', 'amazon-bedrock/global.anthropic.claude-opus-5-6'],
+      ['opencode', 'google/gemini-helium'], ['opencode', 'opencode-go/minimax-m4'], ['opencode', 'opencode-go/qwen4-max'],
+      ['opencode', 'opencode-go/step-5'], ['opencode', 'openrouter/thinkingmachines/inkling-2-small'], ['opencode', 'openrouter/inclusionai/ling-3.2-flash'],
     ];
     for (const [harness, model] of models) {
       for (const slot of ['session', 'plan', 'sentinel', 'oracle', 'architect', 'keymaker']) {
@@ -241,6 +244,23 @@ describe('model and thinking settings', () => {
     expect(openCodeThinkingOptions('openrouter/anthropic/claude-opus-5.5', 'default')).toEqual({});
   });
 
+  it('supports the December 2026 catalog additions and keeps superseded ids valid', () => {
+    const full: Thinking[] = ['default', 'low', 'medium', 'high', 'xhigh', 'max'];
+    for (const id of [
+      'openrouter/openai/gpt-6.3-astra', 'opencode/claude-opus-5-6', 'openrouter/anthropic/claude-sonnet-5.6', 'openrouter/anthropic/claude-fable-5.2',
+      'opencode-go/minimax-m4', 'opencode-go/step-5',
+      'opencode/claude-opus-5-5', 'openrouter/anthropic/claude-sonnet-5.5', 'opencode/claude-fable-5-1',
+    ]) expect(thinkingChoices('opencode', id)).toEqual(full);
+    expect(thinkingChoices('opencode', 'google/gemini-helium')).toEqual(['default', 'low', 'medium', 'high', 'xhigh']);
+    expect(thinkingChoices('opencode', 'openrouter/qwen/qwen4-max')).toEqual(['default', 'off', 'low', 'high', 'xhigh']);
+    expect(thinkingChoices('opencode', 'openrouter/thinkingmachines/inkling-2-small')).toEqual(['default', 'low', 'medium', 'high', 'max']);
+    expect(thinkingChoices('opencode', 'openrouter/inclusionai/ling-3.2-flash')).toEqual(['default', 'off', 'on']);
+    expect(openCodeThinkingOptions('opencode-go/qwen4-max', 'off')).toEqual({ thinking: { type: 'disabled' } });
+    expect(['opus', 'best', 'sonnet', 'fable', 'haiku', 'claude-opus-5-5'].map(claudeModel)).toEqual([
+      'claude-opus-5-6', 'claude-opus-5-6', 'claude-sonnet-5-6', 'claude-fable-5-2', 'claude-haiku-5-5', 'claude-opus-5-5',
+    ]);
+  });
+
   it('supports Qwen 3.8 Max, Hy4, Step 5, Ling and Beam per catalog', () => {
     expect(thinkingChoices('opencode', 'opencode/qwen3.8-max')).toEqual(['default', 'off', 'low', 'medium', 'xhigh']);
     expect(thinkingChoices('opencode', 'opencode-go/qwen3.8-max')).toEqual(['default', 'off', 'low', 'medium', 'xhigh']);
@@ -264,15 +284,15 @@ describe('model and thinking settings', () => {
   });
 
   it('lists the current catalogs without superseded models', () => {
-    expect(codexAdapter.modelsForProvider()).toEqual(['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna']);
-    expect(opencodeAdapter.modelsForProvider('openai')).toEqual(['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'].map(id => `openai/${id}`));
+    expect(codexAdapter.modelsForProvider()).toEqual(['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna']);
+    expect(opencodeAdapter.modelsForProvider('openai')).toEqual(['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'].map(id => `openai/${id}`));
     expect(opencodeAdapter.modelsForProvider('opencode-zen')).not.toContain('opencode/kimi-k2.7-code');
-    expect(opencodeAdapter.modelsForProvider('opencode-zen')).toContain('opencode/beam-free');
-    expect(opencodeAdapter.modelsForProvider('google')).toEqual(['gemini-4-argon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].map(id => `google/${id}`));
-    expect(opencodeAdapter.modelsForProvider('opencode-go')).toEqual(expect.arrayContaining(['opencode-go/hy4', 'opencode-go/step-5-preview', 'opencode-go/beam-free']));
+    expect(opencodeAdapter.modelsForProvider('opencode-zen')).not.toContain('opencode/beam-free');
+    expect(opencodeAdapter.modelsForProvider('google')).toEqual(['gemini-helium', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].map(id => `google/${id}`));
+    expect(opencodeAdapter.modelsForProvider('opencode-go')).toEqual(expect.arrayContaining(['opencode-go/hy4', 'opencode-go/step-5', 'opencode-go/glm-5.4', 'opencode-go/minimax-m4', 'opencode-go/qwen4-max']));
     expect(opencodeAdapter.modelsForProvider('openrouter')).toEqual(expect.arrayContaining([
       'openrouter/qwen/qwen3.8-max-0902', 'openrouter/qwen/qwen3.8-max-prime', 'openrouter/tencent/hy4',
-      'openrouter/stepfun/step-5-preview', 'openrouter/inclusionai/ling-3.1-flash', 'openrouter/reflection/beam-1.0-501b-a23b',
+      'openrouter/stepfun/step-5', 'openrouter/inclusionai/ling-3.2-flash', 'openrouter/inclusionai/ling-3.1-flash', 'openrouter/reflection/beam-1.0-501b-a23b',
       'openrouter/google/gemini-4-neon', 'openrouter/google/gemini-4-hydrogen', 'openrouter/google/gemini-4-carbon',
       'openrouter/z-ai/glm-5.4',
     ]));
@@ -328,12 +348,12 @@ describe('model and thinking settings', () => {
     try {
       mkdirSync(join(root, '.claude'));
       const file = join(root, '.claude/settings.json');
-      writeFileSync(file, JSON.stringify({ modelSettings: { custom: { effortLevel: 'low' }, 'claude-opus-5-5': { maxEffortLevel: 'xhigh' } } }));
+      writeFileSync(file, JSON.stringify({ modelSettings: { custom: { effortLevel: 'low' }, 'claude-opus-5-6': { maxEffortLevel: 'xhigh' } } }));
       const config = claudeAdapter.defaultSection();
       claudeAdapter.mergeHarnessConfig(config, root);
-      expect(JSON.parse(readFileSync(file, 'utf8')).modelSettings['claude-opus-5-5']).toEqual({ maxEffortLevel: 'xhigh', effortLevel: 'medium' });
+      expect(JSON.parse(readFileSync(file, 'utf8')).modelSettings['claude-opus-5-6']).toEqual({ maxEffortLevel: 'xhigh', effortLevel: 'medium' });
       claudeAdapter.remove(config, root);
-      expect(JSON.parse(readFileSync(file, 'utf8')).modelSettings).toEqual({ custom: { effortLevel: 'low' }, 'claude-opus-5-5': { maxEffortLevel: 'xhigh' } });
+      expect(JSON.parse(readFileSync(file, 'utf8')).modelSettings).toEqual({ custom: { effortLevel: 'low' }, 'claude-opus-5-6': { maxEffortLevel: 'xhigh' } });
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
@@ -366,7 +386,8 @@ describe('model and thinking settings', () => {
       });
       claudeAdapter.mergeHarnessConfig(claudeAdapter.defaultSection(), root);
       const settings = modelSettingsOf(root);
-      expect(settings['claude-opus-5-5']).toEqual({ effortLevel: 'medium' });
+      expect(settings['claude-opus-5-5']).toBeUndefined();
+      expect(settings['claude-opus-5-6']).toEqual({ effortLevel: 'medium' });
       expect(settings['claude-sonnet-5-5']).toEqual({ effortLevel: 'low' });
       expect(settings['claude-haiku-5-5']).toEqual({ autoCompactWindow: 190000 });
     }));
@@ -375,7 +396,7 @@ describe('model and thinking settings', () => {
       seed(root, { 'claude-opus-5-5': { autoCompactWindow: 250000 }, 'claude-sonnet-5-5': { autoCompactWindow: 190000 } });
       const config = claudeAdapter.defaultSection();
       claudeAdapter.mergeHarnessConfig(config, root);
-      expect(modelSettingsOf(root)['claude-opus-5-5']).toEqual({ autoCompactWindow: 250000, effortLevel: 'medium' });
+      expect(modelSettingsOf(root)['claude-opus-5-5']).toEqual({ autoCompactWindow: 250000 });
       expect(modelSettingsOf(root)['claude-sonnet-5-5']).toBeUndefined();
       claudeAdapter.remove(config, root);
       expect(modelSettingsOf(root)).toEqual({ 'claude-opus-5-5': { autoCompactWindow: 250000 } });
@@ -403,9 +424,9 @@ describe('model and thinking settings', () => {
       expect(ClaudeConfigSchema.safeParse(config).success).toBe(true);
       claudeAdapter.mergeHarnessConfig(config, root);
       expect(JSON.parse(readFileSync(join(root, '.claude/settings.json'), 'utf8')).model).toBe('opusplan');
-      expect(modelSettingsOf(root)).toEqual({ 'claude-opus-5-5': { effortLevel: 'medium' }, 'claude-sonnet-5-5': { effortLevel: 'medium' } });
+      expect(modelSettingsOf(root)).toEqual({ 'claude-opus-5-6': { effortLevel: 'medium' }, 'claude-sonnet-5-6': { effortLevel: 'medium' } });
       claudeAdapter.mergeHarnessConfig(config, root);
-      expect(modelSettingsOf(root)['claude-sonnet-5-5']).toEqual({ effortLevel: 'medium' });
+      expect(modelSettingsOf(root)['claude-sonnet-5-6']).toEqual({ effortLevel: 'medium' });
       claudeAdapter.remove(config, root);
       expect(existsSync(join(root, '.claude/settings.json'))).toBe(false);
     }));
@@ -413,6 +434,28 @@ describe('model and thinking settings', () => {
     it('clears the Sonnet effort when switching from opusplan to opus', () => withRoot(root => {
       claudeAdapter.mergeHarnessConfig(opusplanConfig(), root);
       claudeAdapter.mergeHarnessConfig(claudeAdapter.defaultSection(), root);
+      expect(modelSettingsOf(root)).toEqual({ 'claude-opus-5-6': { effortLevel: 'medium' } });
+    }));
+
+    it('moves alias effort off the superseded id only when it matches the configured level', () => withRoot(root => {
+      const config = claudeAdapter.defaultSection();
+      seed(root, { 'claude-opus-5-5': { effortLevel: 'medium', maxEffortLevel: 'xhigh' } });
+      claudeAdapter.mergeHarnessConfig(config, root);
+      expect(modelSettingsOf(root)).toEqual({ 'claude-opus-5-5': { maxEffortLevel: 'xhigh' }, 'claude-opus-5-6': { effortLevel: 'medium' } });
+
+      seed(root, { 'claude-opus-5-5': { effortLevel: 'low' } });
+      claudeAdapter.mergeHarnessConfig(config, root);
+      expect(modelSettingsOf(root)).toEqual({ 'claude-opus-5-5': { effortLevel: 'low' }, 'claude-opus-5-6': { effortLevel: 'medium' } });
+
+      seed(root, { 'claude-opus-5-5': { effortLevel: 'medium' } });
+      claudeAdapter.remove(config, root);
+      expect(modelSettingsOf(root)).toEqual({});
+    }));
+
+    it('keeps writing effort under a superseded id that is itself the session model', () => withRoot(root => {
+      const config = claudeAdapter.defaultSection() as SimpleConfig;
+      config.default_model = 'claude-opus-5-5';
+      claudeAdapter.mergeHarnessConfig(config, root);
       expect(modelSettingsOf(root)).toEqual({ 'claude-opus-5-5': { effortLevel: 'medium' } });
     }));
 
@@ -423,7 +466,7 @@ describe('model and thinking settings', () => {
         model: 'opusplan',
         modelSettings: {
           'claude-sonnet-5-5': { effortLevel: 'high', autoCompactWindow: 190000 },
-          'claude-opus-5-5': { effortLevel: 'max', autoCompactWindow: 190000 },
+          'claude-opus-5-5': { effortLevel: 'medium', autoCompactWindow: 190000 },
         },
       });
       mkdirSync(join(root, '.claude'), { recursive: true });
@@ -434,7 +477,7 @@ describe('model and thinking settings', () => {
       claudeAdapter.mergeHarnessConfig(config, root);
       const merged = JSON.parse(readFileSync(file, 'utf8'));
       expect(merged.model).toBe('opus');
-      expect(merged.modelSettings).toEqual({ 'claude-opus-5-5': { effortLevel: 'medium' } });
+      expect(merged.modelSettings).toEqual({ 'claude-opus-5-6': { effortLevel: 'medium' } });
 
       writeFileSync(file, legacy);
       claudeAdapter.remove(config, root);

@@ -6,7 +6,7 @@ import type { ClaudeConfig, HarnessAdapter, FileEntry, Provider, HarnessSection 
 import { FileWriteError, HarnessConfigError } from '../utils/errors.js';
 import { shortPath } from '../services/paths.js';
 import { ClaudeConfigSchema, CLAUDE_OPTIONAL_BUILTINS } from '../utils/schemas.js';
-import { claudeModel, defaultThinking } from '../utils/thinking.js';
+import { claudeModel, previousClaudeModel, defaultThinking } from '../utils/thinking.js';
 import { promptForSimpleModels } from '../services/prompt.js';
 import { AGENT_NAMES, LEGACY_AGENT_NAME } from '../constants.js';
 
@@ -231,10 +231,12 @@ function editModelSettings(settings: Record<string, unknown>, models: readonly s
 function applySessionThinking(settings: Record<string, unknown>, config: ClaudeConfig, remove = false): void {
   const thinking = config.build_thinking;
   if (thinking === undefined) return;
-  const models = config.default_model === 'opusplan'
-    ? [claudeModel('opus'), claudeModel('sonnet')]
-    : [claudeModel(config.default_model)];
-  editModelSettings(settings, models, entry => {
+  const selected = config.default_model === 'opusplan' ? ['opus', 'sonnet'] : [config.default_model];
+  // An alias that moved to a newer model leaves its effort under the old id; clear it only while it matches.
+  editModelSettings(settings, selected.flatMap(model => previousClaudeModel(model) ?? []), entry => {
+    if (entry.effortLevel === thinking) delete entry.effortLevel;
+  });
+  editModelSettings(settings, selected.map(claudeModel), entry => {
     if (remove || thinking === 'default') delete entry.effortLevel;
     else entry.effortLevel = thinking;
   });
@@ -245,7 +247,7 @@ function applySessionThinking(settings: Record<string, unknown>, config: ClaudeC
 // while settings.model is still the old model, so callers must call it before model is replaced or deleted.
 function removeStaleSonnetEffort(settings: Record<string, unknown>, nextModel: string): void {
   if (settings.model !== 'opusplan' || nextModel === 'opusplan') return;
-  editModelSettings(settings, [claudeModel('sonnet')], entry => { delete entry.effortLevel; });
+  editModelSettings(settings, [claudeModel('sonnet'), 'claude-sonnet-5-5'], entry => { delete entry.effortLevel; });
 }
 
 // Earlier Atelier versions wrote a 190k auto-compact window for the plan-swapping model pair. Claude Code no
