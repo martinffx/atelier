@@ -1,4 +1,4 @@
-// Model lists and per-role defaults for the OpenAI-compatible providers, shared by the OpenCode and Miso adapters.
+// Model lists and per-role defaults for the providers shared by the OpenCode and Miso adapters.
 
 export const OPENAI_MODELS: readonly string[] = ['gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'].map(id => `openai/${id}`);
 
@@ -27,4 +27,13 @@ export const OPENROUTER_DEFAULTS = {
   sentinel: 'openrouter/deepseek/deepseek-v4.1-flash-1214', oracle: 'openrouter/google/gemini-4-neon', architect: 'openrouter/google/gemini-4-hydrogen',
   keymaker: 'openrouter/deepseek/deepseek-v4.1-flash-1214',
   default: 'openrouter/google/gemini-4-neon',
+} as const;
+
+// Claude Code aliases both harnesses pass through to Claude Code.
+export const CLAUDE_AGENT_MODELS: readonly string[] = ['haiku', 'sonnet', 'opus', 'fable'].map(id => `claude-agent/${id}`);
+
+export const CLAUDE_AGENT_DEFAULTS = {
+  sentinel: 'claude-agent/haiku', oracle: 'claude-agent/opus', architect: 'claude-agent/sonnet',
+  keymaker: 'claude-agent/sonnet',
+  default: 'claude-agent/opus',
 } as const;

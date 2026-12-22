@@ -13,7 +13,7 @@ import type { MisoConfig } from '../types.js';
 // Frontmatter keys Miso accepts (deny_unknown_fields in src/agent/definitions.rs).
 const MISO_KEYS = ['name', 'color', 'description', 'provider', 'model', 'reasoning_effort', 'tools'];
 
-const section = (provider?: 'openai' | 'openrouter'): MisoConfig => misoAdapter.defaultSection(provider) as MisoConfig;
+const section = (provider?: MisoConfig['provider']): MisoConfig => misoAdapter.defaultSection(provider) as MisoConfig;
 
 describe('miso adapter', () => {
   let basePath: string;
@@ -191,6 +191,16 @@ describe('miso adapter', () => {
       expect(result.agents.find(a => a.name === 'oracle')!.model).toBe('openrouter/google/gemini-4-neon');
     });
 
+    it('reads the legacy provider key and replaces it with a Model ID on merge', () => {
+      mkdirSync(join(basePath, 'miso'));
+      const file = join(basePath, 'miso', 'miso.toml');
+      writeFileSync(file, 'provider = "openrouter"\nmodel = "google/gemini-4-argon"\n');
+      const result = withXdg(() => section());
+      expect(result.default_model).toBe('openrouter/google/gemini-4-argon');
+      misoAdapter.mergeHarnessConfig({ ...result, default_model: 'claude-agent/opus' }, join(basePath, 'miso'));
+      expect(TOML.parse(readFileSync(file, 'utf-8'))).toEqual({ model: 'claude-agent/opus' });
+    });
+
     it('falls back to openrouter for an unknown prefix', () => {
       mkdirSync(join(basePath, 'miso'));
       writeFileSync(join(basePath, 'miso', 'miso.toml'), 'model = "other/x"\n');
@@ -224,6 +234,43 @@ describe('miso adapter', () => {
       const result = await run(basePath) as MisoConfig;
       expect(result.default_model).toBe('openai/gpt-6.1-sol');
       expect(result.build_thinking).toBe('low');
+    });
+
+    it('offers every provider in every slot and keeps mixed models', async () => {
+      const picks: Record<string, string> = { default_model: 'claude-agent/opus', sentinel: 'openrouter/deepseek/deepseek-v4.1-flash-1214', oracle: 'openai/gpt-6.3-astra' };
+      const offered: Record<string, string[]> = {};
+      const prompt = {
+        prompt: async (batch: any[]) => {
+          const answers: Record<string, unknown> = {};
+          for (const q of batch) {
+            if (q.type === 'search') offered[q.name] = (await q.source(undefined)).map((c: any) => c.value);
+            answers[q.name] = picks[q.name] ?? (q.type === 'search' ? offered[q.name][0] : q.default);
+          }
+          return answers;
+        },
+      } as any;
+      const result = await misoAdapter.promptSection(prompt, section()) as MisoConfig;
+      for (const slot of ['default_model', ...AGENT_NAMES]) {
+        expect(new Set(offered[slot].map(id => id.split('/')[0]))).toEqual(new Set(['openrouter', 'openai', 'claude-agent']));
+      }
+      expect(result.provider).toBe('openrouter');
+      expect(result.default_model).toBe('claude-agent/opus');
+
+      misoAdapter.mergeHarnessConfig(result, basePath);
+      misoAdapter.installAgents(result, basePath);
+      expect(TOML.parse(readFileSync(tomlPath(), 'utf-8')).model).toBe('claude-agent/opus');
+      expect(matter(readFileSync(agentFile('sentinel'), 'utf-8')).data.model).toBe('openrouter/deepseek/deepseek-v4.1-flash-1214');
+      expect(matter(readFileSync(agentFile('oracle'), 'utf-8')).data).toMatchObject({ model: 'openai/gpt-6.3-astra', reasoning_effort: 'high' });
+    });
+
+    it('keeps the miso.toml session model when another provider seeds the agents', async () => {
+      mkdirSync(join(basePath, 'miso'));
+      writeFileSync(join(basePath, 'miso', 'miso.toml'), 'model = "openrouter/z-ai/glm-5.4"\nreasoning_effort = "low"\n');
+      process.env.XDG_CONFIG_HOME = basePath;
+      const result = section('claude-agent');
+      expect(result.default_model).toBe('openrouter/z-ai/glm-5.4');
+      expect(result.build_thinking).toBe('low');
+      expect(result.agents.find(a => a.name === 'oracle')).toMatchObject({ model: 'claude-agent/opus', thinking: 'high' });
     });
 
     it('falls back to the provider default without a miso.toml', async () => {
