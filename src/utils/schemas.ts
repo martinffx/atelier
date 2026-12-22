@@ -39,7 +39,7 @@ export const CodexConfigSchema = SimpleConfigSchema.extend({
   plan_thinking: ThinkingSchema.optional(),
 }).superRefine((config, ctx) => checkThinking('codex', config, ctx));
 
-export const MISO_PROVIDERS = ['openrouter', 'openai', 'claude-agent'] as const;
+export const MISO_PROVIDERS = ['openrouter', 'openai', 'claude-agent', 'opencode-zen', 'opencode-go'] as const;
 
 export const MisoConfigSchema = z.object({
   provider: z.enum(MISO_PROVIDERS),

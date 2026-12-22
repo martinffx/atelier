@@ -114,6 +114,11 @@ export async function init(options: InitOptions): Promise<void> {
     if (openCodeUsesProvider(section, 'claude-agent')) {
       console.log('  claude auth login  # required before Claude Agent works');
     }
+    for (const profile of ['opencode', 'opencode-go']) {
+      if (openCodeUsesProvider(section, profile)) {
+        console.log(`  # ${profile} models need a [providers.${profile}] entry in miso.toml and its API key`);
+      }
+    }
   }
   console.log('  npx skills add martinffx/atelier  # install skills');
   if (harness === 'opencode' && readUserInvocableSkills(resolveSkillsPath(config.skills_path)).skills.length === 0) {

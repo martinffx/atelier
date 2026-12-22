@@ -289,7 +289,7 @@ describe('init', () => {
       default_model: 'openrouter/google/gemini-4-neon',
       sentinel: 'openrouter/google/gemini-4-hydrogen',
       oracle: 'claude-agent/opus',
-      architect: 'openrouter/google/gemini-4-hydrogen',
+      architect: 'opencode-go/glm-5.4',
       keymaker: 'openrouter/google/gemini-4-hydrogen',
       confirm: true,
     };
@@ -302,6 +302,8 @@ describe('init', () => {
 
     expect(logs.some(line => line.includes('miso auth openrouter'))).toBe(true);
     expect(logs).toContain('  claude auth login  # required before Claude Agent works');
+    expect(logs.some(line => line.includes('[providers.opencode-go]'))).toBe(true);
+    expect(logs.some(line => line.includes('[providers.opencode]'))).toBe(false);
     expect(logs.some(line => line.includes('miso auth openai'))).toBe(false);
   });
 
