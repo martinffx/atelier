@@ -5,6 +5,8 @@ import { join } from 'path';
 import matter from 'gray-matter';
 import * as TOML from 'smol-toml';
 import { misoAdapter } from './miso.js';
+import { opencodeAdapter } from './opencode.js';
+import { MisoConfigSchema } from '../utils/schemas.js';
 import { AGENT_NAMES } from '../constants.js';
 import { HarnessConfigError } from '../utils/errors.js';
 import { thinkingChoices, recommendedThinkingFor } from '../utils/thinking.js';
@@ -201,11 +203,54 @@ describe('miso adapter', () => {
       expect(TOML.parse(readFileSync(file, 'utf-8'))).toEqual({ model: 'claude-agent/opus' });
     });
 
+    it('keeps a custom provider session model and an effort Atelier does not offer', () => {
+      const dir = join(basePath, 'miso');
+      const file = join(dir, 'miso.toml');
+      mkdirSync(dir);
+      const before = { model: 'cf/some-model', reasoning_effort: 'high', providers: { cf: { url: 'https://example.com/v1', endpoint: 'responses', credential: 'CF_KEY' } } };
+      writeFileSync(file, TOML.stringify(before));
+      const result = withXdg(() => section());
+      expect(result.default_model).toBe('cf/some-model');
+      misoAdapter.mergeHarnessConfig(result, dir);
+      expect(TOML.parse(readFileSync(file, 'utf-8'))).toEqual(before);
+    });
+
+    it('reads bare and legacy session models as Miso does', () => {
+      mkdirSync(join(basePath, 'miso'));
+      for (const [toml, model, provider] of [
+        ['model = "gpt-6.2-sol"', 'openai/gpt-6.2-sol', 'openai'],
+        ['provider = "openai_oauth"\nmodel = "gpt-6.2-sol"', 'openai/gpt-6.2-sol', 'openai'],
+        ['provider = "opencode-go"\nmodel = "glm-5.4"', 'opencode-go/glm-5.4', 'opencode-go'],
+        ['model = "opencode/kimi-k3"', 'opencode/kimi-k3', 'opencode-zen'],
+      ]) {
+        writeFileSync(join(basePath, 'miso', 'miso.toml'), `${toml}\n`);
+        const result = withXdg(() => section());
+        expect([result.default_model, result.provider as string]).toEqual([model, provider]);
+      }
+    });
+
     it('falls back to openrouter for an unknown prefix', () => {
       mkdirSync(join(basePath, 'miso'));
       writeFileSync(join(basePath, 'miso', 'miso.toml'), 'model = "other/x"\n');
       expect(withXdg(() => section()).provider).toBe('openrouter');
     });
+  });
+
+  it('offers valid Zen and Go sections under their models.dev names, without effort', () => {
+    for (const [provider, prefix] of [['opencode-zen', 'opencode/'], ['opencode-go', 'opencode-go/']] as const) {
+      const config = section(provider);
+      expect(MisoConfigSchema.safeParse(config).success).toBe(true);
+      const offered = misoAdapter.modelsForProvider(provider);
+      const shared = opencodeAdapter.modelsForProvider(provider);
+      for (const model of offered) {
+        expect(model.startsWith(prefix)).toBe(true);
+        expect(shared).toContain(model);
+      }
+      for (const { model, thinking } of [{ model: config.default_model, thinking: config.build_thinking }, ...config.agents]) {
+        expect(offered).toContain(model);
+        expect(thinking).toBe('default');
+      }
+    }
   });
 
   describe('promptSection', () => {
@@ -251,7 +296,7 @@ describe('miso adapter', () => {
       } as any;
       const result = await misoAdapter.promptSection(prompt, section()) as MisoConfig;
       for (const slot of ['default_model', ...AGENT_NAMES]) {
-        expect(new Set(offered[slot].map(id => id.split('/')[0]))).toEqual(new Set(['openrouter', 'openai', 'claude-agent']));
+        expect(new Set(offered[slot].map(id => id.split('/')[0]))).toEqual(new Set(['openrouter', 'openai', 'claude-agent', 'opencode', 'opencode-go']));
       }
       expect(result.provider).toBe('openrouter');
       expect(result.default_model).toBe('claude-agent/opus');

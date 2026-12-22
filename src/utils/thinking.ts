@@ -11,7 +11,11 @@ const MISO_LEVELS: readonly Thinking[] = ['default', 'low', 'medium', 'high'];
 // Unknown/custom models remain usable without guessing their capabilities.
 export function thinkingChoices(harness: Harness, model: string, session = false): Thinking[] {
   // Miso shares OpenCode's model rows, narrowed to the levels Miso accepts.
-  if (harness === 'miso') return modelThinkingChoices('opencode', model, session).filter(level => MISO_LEVELS.includes(level));
+  if (harness === 'miso') {
+    // Miso sends no effort over Chat Completions, which its OpenCode Zen and Go profiles use.
+    if (/^opencode(-go)?\//.test(model)) return ['default'];
+    return modelThinkingChoices('opencode', model, session).filter(level => MISO_LEVELS.includes(level));
+  }
   return modelThinkingChoices(harness, model, session);
 }
 
@@ -103,7 +107,8 @@ export function recommendedThinkingFor(harness: Harness, model: string, slot: Sl
   const levels = recommendedThinking(model, slot);
   if (harness !== 'miso') return levels;
   const clamp = (level: Thinking): Thinking => level === 'xhigh' || level === 'max' ? 'high' : level === 'off' || level === 'on' ? 'default' : level;
-  return [...new Set(levels.map(clamp))];
+  const choices = thinkingChoices('miso', model);
+  return [...new Set(levels.map(clamp))].filter(level => choices.includes(level));
 }
 
 // Thinking preselected for a fixed default section (not filtered by harness support). The model-switch path is prompt.ts, which filters by harness.

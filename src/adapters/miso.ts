@@ -11,7 +11,7 @@ import { MISO_PROVIDERS, MisoConfigSchema } from '../utils/schemas.js';
 import { openCodeModelProvider } from '../utils/opencode-models.js';
 import { defaultThinking, thinkingChoices, type Thinking } from '../utils/thinking.js';
 import { promptForOpenCodeProvider, promptForMisoModels } from '../services/prompt.js';
-import { OPENAI_MODELS, OPENROUTER_MODELS, CLAUDE_AGENT_MODELS, OPENAI_DEFAULTS, OPENROUTER_DEFAULTS, CLAUDE_AGENT_DEFAULTS } from './provider-catalog.js';
+import { OPENAI_MODELS, OPENROUTER_MODELS, CLAUDE_AGENT_MODELS, OPENAI_DEFAULTS, OPENROUTER_DEFAULTS, CLAUDE_AGENT_DEFAULTS, OPENCODE_GO_DEFAULTS } from './provider-catalog.js';
 
 type MisoProvider = MisoConfig['provider'];
 
@@ -19,18 +19,42 @@ const PROVIDER_CHOICES: ProviderChoice[] = [
   { name: 'OpenRouter', value: 'openrouter' },
   { name: 'OpenAI', value: 'openai' },
   { name: 'Claude Agent', value: 'claude-agent' },
+  { name: 'OpenCode Zen', value: 'opencode-zen' },
+  { name: 'OpenCode Go', value: 'opencode-go' },
 ];
+
+// Zen and Go are custom Provider Profiles in miso.toml, named as on models.dev (`opencode`, `opencode-go`). A profile
+// speaks one endpoint, Chat Completions here, so models Zen and Go serve only through another API are left out.
+const ZEN_CHAT_MODELS = [
+  'glm-5.3', 'glm-5.3-flash', 'kimi-k3.1-pro', 'kimi-k3', 'deepseek-v4.1-flash', 'deepseek-v4-pro',
+  'minimax-m3.1-flash', 'minimax-m3', 'qwen3.8-max', 'mimo-v2.6-flash-free', 'mistral-large-4', 'hy4',
+  'nemotron-3.5-super-vl-free', 'nemotron-3.5-lightning-free',
+].map(id => `opencode/${id}`);
+
+const GO_CHAT_MODELS = [
+  'glm-5.4', 'glm-5.3', 'glm-5.3-flash', 'kimi-k3.1-pro', 'kimi-k3', 'deepseek-v4.1-flash', 'deepseek-v4-pro',
+  'minimax-m4', 'minimax-m3.1-flash', 'mimo-v2.6-pro', 'mimo-v2.6-flash', 'hy4', 'step-5',
+].map(id => `opencode-go/${id}`);
 
 const PROVIDER_MODELS: Record<MisoProvider, readonly string[]> = {
   openai: OPENAI_MODELS,
   openrouter: OPENROUTER_MODELS,
   'claude-agent': CLAUDE_AGENT_MODELS,
+  'opencode-zen': ZEN_CHAT_MODELS,
+  'opencode-go': GO_CHAT_MODELS,
 };
 
 const DEFAULT_MODELS: Record<MisoProvider, Record<'default' | AgentName, string>> = {
   openai: OPENAI_DEFAULTS,
   openrouter: OPENROUTER_DEFAULTS,
   'claude-agent': CLAUDE_AGENT_DEFAULTS,
+  // OpenCode's Zen defaults use Gemini, which Zen does not serve over Chat Completions.
+  'opencode-zen': {
+    sentinel: 'opencode/deepseek-v4.1-flash', oracle: 'opencode/kimi-k3.1-pro', architect: 'opencode/glm-5.3',
+    keymaker: 'opencode/deepseek-v4.1-flash',
+    default: 'opencode/kimi-k3.1-pro',
+  },
+  'opencode-go': OPENCODE_GO_DEFAULTS,
 };
 
 // Read-only agents get a fixed tool allowlist; keymaker omits `tools` and inherits everything.
@@ -56,7 +80,7 @@ export const misoAdapter: HarnessAdapter = {
 
 function defaultSection(provider?: Provider): MisoConfig {
   const existing = readExistingToml(configPathFor(getGlobalMisoDir()));
-  return seedFromToml(providerDefaults(asMisoProvider(provider) ?? sessionFromToml(existing)?.provider ?? 'openrouter'), existing);
+  return seedFromToml(providerDefaults(asMisoProvider(provider) ?? providerOf(sessionFromToml(existing)) ?? 'openrouter'), existing);
 }
 
 function providerDefaults(provider: MisoProvider): MisoConfig {
@@ -78,22 +102,30 @@ function asMisoProvider(value: unknown): MisoProvider | undefined {
   return MISO_PROVIDERS.find(provider => provider === value);
 }
 
-// The session model as a Model ID, including the legacy `provider` plus bare `model` pair.
-function sessionFromToml(existing: Record<string, unknown>): { provider: MisoProvider; model: string } | undefined {
-  if (typeof existing.model !== 'string') return undefined;
-  const prefixed = asMisoProvider(openCodeModelProvider(existing.model));
-  if (prefixed) return { provider: prefixed, model: existing.model };
-  const legacy = asMisoProvider(existing.provider);
-  return legacy && { provider: legacy, model: `${legacy}/${existing.model}` };
+function providerOf(model: string | undefined): MisoProvider | undefined {
+  const prefix = model && openCodeModelProvider(model);
+  return prefix === 'opencode' ? 'opencode-zen' : asMisoProvider(prefix);
 }
 
-// An existing miso.toml session model/effort wins over the section's own, whichever provider seeds the agents.
+// The session model as a Model ID. Any provider is kept, since miso.toml can define its own; a bare model takes the
+// legacy `provider` key, or Miso's own fallback, openai.
+function sessionFromToml(existing: Record<string, unknown>): string | undefined {
+  const { model, provider } = existing;
+  if (typeof model !== 'string' || !model.trim()) return undefined;
+  if (typeof provider !== 'string') return model.includes('/') ? model : `openai/${model}`;
+  const legacy = provider === 'openai_oauth' || provider === 'openai_api_key' ? 'openai' : provider;
+  return providerOf(model) || model.startsWith(`${legacy}/`) ? model : `${legacy}/${model}`;
+}
+
+// An existing miso.toml session model/effort wins over the section's own, whichever provider seeds the agents. An
+// effort Atelier does not offer for the model is left unset, so merging keeps the user's value.
 function seedFromToml(section: MisoConfig, existing: Record<string, unknown>): MisoConfig {
-  const model = sessionFromToml(existing)?.model;
+  const model = sessionFromToml(existing);
   if (!model) return section;
   const effort = existing.reasoning_effort;
-  const thinking = typeof effort === 'string' && (thinkingChoices('miso', model, true) as string[]).includes(effort) ? effort as Thinking : 'default';
-  return { ...section, default_model: model, build_thinking: thinking };
+  if (effort === undefined) return { ...section, default_model: model, build_thinking: 'default' };
+  const offered = thinkingChoices('miso', model, true).find(level => level === effort);
+  return { ...section, default_model: model, build_thinking: offered };
 }
 
 function modelsForProvider(provider?: Provider): readonly string[] {
@@ -153,11 +185,8 @@ function mergeHarnessConfig(section: HarnessSection, basePath: string): void {
   settings.model = config.default_model;
   // With the legacy `provider` key Miso reads `model` as a bare name for that provider; the Model ID replaces both.
   delete settings.provider;
-  if (config.build_thinking && config.build_thinking !== 'default') {
-    settings.reasoning_effort = config.build_thinking;
-  } else {
-    delete settings.reasoning_effort;
-  }
+  if (config.build_thinking === 'default') delete settings.reasoning_effort;
+  else if (config.build_thinking) settings.reasoning_effort = config.build_thinking;
 
   writeToml(tomlPath, settings);
   console.log(`${isNew ? 'Created' : 'Updated'} ${shortPath(tomlPath)}`);

@@ -9,7 +9,7 @@ import { shortPath, getGlobalOpencodeDir, resolveSkillsPath } from '../services/
 import { OpenCodeConfigSchema } from '../utils/schemas.js';
 import { defaultThinking, openCodeThinkingOptions, OPENCODE_THINKING_KEYS } from '../utils/thinking.js';
 import { openCodeModelProvider, openCodeModelSelector, openCodeUsesProvider } from '../utils/opencode-models.js';
-import { OPENAI_MODELS, OPENROUTER_MODELS, CLAUDE_AGENT_MODELS, OPENAI_DEFAULTS, OPENROUTER_DEFAULTS, CLAUDE_AGENT_DEFAULTS } from './provider-catalog.js';
+import { OPENAI_MODELS, OPENROUTER_MODELS, CLAUDE_AGENT_MODELS, OPENAI_DEFAULTS, OPENROUTER_DEFAULTS, CLAUDE_AGENT_DEFAULTS, OPENCODE_GO_DEFAULTS } from './provider-catalog.js';
 import { promptForOpenCodeProvider, promptForOpenCodeModels, guardProvider } from '../services/prompt.js';
 
 const OPENCODE_PROVIDERS: { name: string; value: OpenCodeProvider }[] = [
@@ -57,11 +57,7 @@ const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_N
     keymaker: 'opencode/deepseek-v4.1-flash',
     default: 'opencode/gemini-4-neon',
   },
-  'opencode-go': {
-    sentinel: 'opencode-go/deepseek-v4.1-flash', oracle: 'opencode-go/mimo-v2.6-pro', architect: 'opencode-go/glm-5.3',
-    keymaker: 'opencode-go/deepseek-v4.1-flash',
-    default: 'opencode-go/kimi-k3.1-pro',
-  },
+  'opencode-go': OPENCODE_GO_DEFAULTS,
   'amazon-bedrock': {
     sentinel: 'amazon-bedrock/us.anthropic.claude-haiku-5-5',
     oracle: 'amazon-bedrock/us.anthropic.claude-opus-5-5',

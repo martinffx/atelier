@@ -37,3 +37,9 @@ export const CLAUDE_AGENT_DEFAULTS = {
   keymaker: 'claude-agent/sonnet',
   default: 'claude-agent/opus',
 } as const;
+
+export const OPENCODE_GO_DEFAULTS = {
+  sentinel: 'opencode-go/deepseek-v4.1-flash', oracle: 'opencode-go/mimo-v2.6-pro', architect: 'opencode-go/glm-5.3',
+  keymaker: 'opencode-go/deepseek-v4.1-flash',
+  default: 'opencode-go/kimi-k3.1-pro',
+} as const;
