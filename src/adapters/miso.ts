@@ -7,26 +7,30 @@ import type { AgentName, MisoConfig, FileEntry, HarnessAdapter, HarnessSection, 
 import { AGENT_NAMES } from '../constants.js';
 import { FileWriteError, HarnessConfigError, InvalidConfigError } from '../utils/errors.js';
 import { shortPath, getGlobalMisoDir } from '../services/paths.js';
-import { MisoConfigSchema } from '../utils/schemas.js';
+import { MISO_PROVIDERS, MisoConfigSchema } from '../utils/schemas.js';
+import { openCodeModelProvider } from '../utils/opencode-models.js';
 import { defaultThinking, thinkingChoices, type Thinking } from '../utils/thinking.js';
 import { promptForOpenCodeProvider, promptForMisoModels } from '../services/prompt.js';
-import { OPENAI_MODELS, OPENROUTER_MODELS, OPENAI_DEFAULTS, OPENROUTER_DEFAULTS } from './openai-compatible-catalog.js';
+import { OPENAI_MODELS, OPENROUTER_MODELS, CLAUDE_AGENT_MODELS, OPENAI_DEFAULTS, OPENROUTER_DEFAULTS, CLAUDE_AGENT_DEFAULTS } from './provider-catalog.js';
 
 type MisoProvider = MisoConfig['provider'];
 
-const MISO_PROVIDERS: ProviderChoice[] = [
+const PROVIDER_CHOICES: ProviderChoice[] = [
   { name: 'OpenRouter', value: 'openrouter' },
   { name: 'OpenAI', value: 'openai' },
+  { name: 'Claude Agent', value: 'claude-agent' },
 ];
 
 const PROVIDER_MODELS: Record<MisoProvider, readonly string[]> = {
   openai: OPENAI_MODELS,
   openrouter: OPENROUTER_MODELS,
+  'claude-agent': CLAUDE_AGENT_MODELS,
 };
 
 const DEFAULT_MODELS: Record<MisoProvider, Record<'default' | AgentName, string>> = {
   openai: OPENAI_DEFAULTS,
   openrouter: OPENROUTER_DEFAULTS,
+  'claude-agent': CLAUDE_AGENT_DEFAULTS,
 };
 
 // Read-only agents get a fixed tool allowlist; keymaker omits `tools` and inherits everything.
@@ -39,7 +43,7 @@ const agentPathsFor = (basePath: string): string[] => AGENT_NAMES.map(name => jo
 
 export const misoAdapter: HarnessAdapter = {
   name: 'miso',
-  providerChoices: MISO_PROVIDERS,
+  providerChoices: PROVIDER_CHOICES,
   configSchema: MisoConfigSchema,
   defaultSection,
   modelsForProvider,
@@ -52,10 +56,13 @@ export const misoAdapter: HarnessAdapter = {
 
 function defaultSection(provider?: Provider): MisoConfig {
   const existing = readExistingToml(configPathFor(getGlobalMisoDir()));
-  const selected: MisoProvider = provider === 'openrouter' || provider === 'openai' ? provider : providerOf(existing.model) ?? 'openrouter';
-  const defaults = DEFAULT_MODELS[selected];
-  return seedFromToml({
-    provider: selected,
+  return seedFromToml(providerDefaults(asMisoProvider(provider) ?? sessionFromToml(existing)?.provider ?? 'openrouter'), existing);
+}
+
+function providerDefaults(provider: MisoProvider): MisoConfig {
+  const defaults = DEFAULT_MODELS[provider];
+  return {
+    provider,
     default_model: defaults.default,
     build_thinking: defaultThinking(defaults.default, 'session', 'miso'),
     agents: AGENT_NAMES.map(name => ({
@@ -64,38 +71,46 @@ function defaultSection(provider?: Provider): MisoConfig {
       model: defaults[name],
       thinking: defaultThinking(defaults[name], name, 'miso'),
     })),
-  }, existing);
+  };
 }
 
-function providerOf(model: unknown): MisoProvider | undefined {
-  return typeof model !== 'string' ? undefined : model.startsWith('openai/') ? 'openai' : model.startsWith('openrouter/') ? 'openrouter' : undefined;
+function asMisoProvider(value: unknown): MisoProvider | undefined {
+  return MISO_PROVIDERS.find(provider => provider === value);
 }
 
-// An existing miso.toml session model/effort for the section's provider wins over the section's own.
+// The session model as a Model ID, including the legacy `provider` plus bare `model` pair.
+function sessionFromToml(existing: Record<string, unknown>): { provider: MisoProvider; model: string } | undefined {
+  if (typeof existing.model !== 'string') return undefined;
+  const prefixed = asMisoProvider(openCodeModelProvider(existing.model));
+  if (prefixed) return { provider: prefixed, model: existing.model };
+  const legacy = asMisoProvider(existing.provider);
+  return legacy && { provider: legacy, model: `${legacy}/${existing.model}` };
+}
+
+// An existing miso.toml session model/effort wins over the section's own, whichever provider seeds the agents.
 function seedFromToml(section: MisoConfig, existing: Record<string, unknown>): MisoConfig {
-  if (providerOf(existing.model) !== section.provider) return section;
-  const model = existing.model as string;
+  const model = sessionFromToml(existing)?.model;
+  if (!model) return section;
   const effort = existing.reasoning_effort;
   const thinking = typeof effort === 'string' && (thinkingChoices('miso', model, true) as string[]).includes(effort) ? effort as Thinking : 'default';
   return { ...section, default_model: model, build_thinking: thinking };
 }
 
 function modelsForProvider(provider?: Provider): readonly string[] {
-  return [...PROVIDER_MODELS[provider === 'openai' ? 'openai' : 'openrouter']];
+  return [...PROVIDER_MODELS[asMisoProvider(provider) ?? 'openrouter']];
 }
 
 async function promptSection(prompt: typeof inquirer, section: HarnessSection): Promise<HarnessSection> {
   const previous = section as MisoConfig;
-  const answer = await promptForOpenCodeProvider(prompt, MISO_PROVIDERS, previous.provider);
-  if (answer !== 'openai' && answer !== 'openrouter') {
-    throw new InvalidConfigError('A valid provider must be selected for Miso');
-  }
-  const provider: MisoProvider = answer;
-  const base = provider === previous.provider ? previous : defaultSection(provider);
+  const provider = asMisoProvider(await promptForOpenCodeProvider(prompt, PROVIDER_CHOICES, previous.provider));
+  if (!provider) throw new InvalidConfigError('A valid provider must be selected for Miso');
 
-  const seeded = seedFromToml(base, readExistingToml(configPathFor(getGlobalMisoDir())));
+  const defaults = providerDefaults(provider);
+  const seeded = seedFromToml(provider === previous.provider ? previous : defaults, readExistingToml(configPathFor(getGlobalMisoDir())));
+  // The provider only seeds defaults: Miso resolves each agent's own Model ID, so every slot offers every provider.
+  const models = PROVIDER_CHOICES.flatMap(({ value }) => modelsForProvider(value));
 
-  return promptForMisoModels(prompt, seeded, modelsForProvider(provider), provider, defaultSection(provider));
+  return promptForMisoModels(prompt, seeded, models, provider, defaults);
 }
 
 function renderAgentFile(name: AgentName, model: string, thinking: Thinking | undefined, description: string, body: string): string {
@@ -136,6 +151,8 @@ function mergeHarnessConfig(section: HarnessSection, basePath: string): void {
   const settings = readExistingToml(tomlPath);
 
   settings.model = config.default_model;
+  // With the legacy `provider` key Miso reads `model` as a bare name for that provider; the Model ID replaces both.
+  delete settings.provider;
   if (config.build_thinking && config.build_thinking !== 'default') {
     settings.reasoning_effort = config.build_thinking;
   } else {

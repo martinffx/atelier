@@ -104,6 +104,17 @@ export async function init(options: InitOptions): Promise<void> {
       console.log('  opencode auth login claude-agent  # connect your Claude account');
     }
   }
+  if (harness === 'miso') {
+    if (openCodeUsesProvider(section, 'openrouter')) {
+      console.log('  miso auth openrouter  # connect your OpenRouter account, unless OPENROUTER_API_KEY is set');
+    }
+    if (openCodeUsesProvider(section, 'openai')) {
+      console.log('  miso auth openai  # connect your OpenAI account, unless OPENAI_API_KEY is set');
+    }
+    if (openCodeUsesProvider(section, 'claude-agent')) {
+      console.log('  claude auth login  # required before Claude Agent works');
+    }
+  }
   console.log('  npx skills add martinffx/atelier  # install skills');
   if (harness === 'opencode' && readUserInvocableSkills(resolveSkillsPath(config.skills_path)).skills.length === 0) {
     console.log('  npx @martinffx/atelier@latest update --harness opencode  # create commands after installing skills');

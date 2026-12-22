@@ -283,6 +283,28 @@ describe('init', () => {
     expect(logs).toContain('  opencode auth login claude-agent  # connect your Claude account');
   });
 
+  test('prints a Miso sign-in hint for each selected provider only', async () => {
+    inquirerAnswers = {
+      provider: 'openrouter',
+      default_model: 'openrouter/google/gemini-4-neon',
+      sentinel: 'openrouter/google/gemini-4-hydrogen',
+      oracle: 'claude-agent/opus',
+      architect: 'openrouter/google/gemini-4-hydrogen',
+      keymaker: 'openrouter/google/gemini-4-hydrogen',
+      confirm: true,
+    };
+
+    // Keep the run in tempDir even when the developer sets XDG_CONFIG_HOME.
+    const savedXdg = process.env.XDG_CONFIG_HOME;
+    delete process.env.XDG_CONFIG_HOME;
+    const logs = await withCapturedLogs(() => init({ harness: 'miso' }))
+      .finally(() => { if (savedXdg !== undefined) process.env.XDG_CONFIG_HOME = savedXdg; });
+
+    expect(logs.some(line => line.includes('miso auth openrouter'))).toBe(true);
+    expect(logs).toContain('  claude auth login  # required before Claude Agent works');
+    expect(logs.some(line => line.includes('miso auth openai'))).toBe(false);
+  });
+
   test('prints no auth hints when no selected model uses OpenAI or Claude Agent', async () => {
     inquirerAnswers = {
       provider: 'opencode-go',
