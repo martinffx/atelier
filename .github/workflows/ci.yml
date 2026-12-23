@@ -28,3 +28,4 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s skills/code-retro/scripts
+      - run: python -m unittest discover -s skills/code-autoresearch/scripts
