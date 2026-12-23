@@ -15,7 +15,7 @@ gh pr view --json state,number,url
 
 GitLab:
 ```bash
-glab mr view --output json
+glab mr view --output json | jq '{state, iid, web_url, source_branch}'
 ```
 
 - **Open** → show the URL, stop. Don't create a duplicate.
@@ -99,22 +99,21 @@ git push -u <remote> <branch-name>
 | Mode | Command |
 |------|---------|
 | Auto-fill | `gh pr create --fill` |
-| Inline | `gh pr create --title "<title>" --body-file -` (body via stdin) |
-| Draft | `gh pr create --draft --title "<title>" --body-file -` (body via stdin) |
+| Inline | `gh pr create --title "$(cat <title-file>)" --body-file <body-file>` |
+| Draft | `gh pr create --draft --title "$(cat <title-file>)" --body-file <body-file>` |
 
 ### GitLab
 
 | Mode | Command |
 |------|---------|
 | Auto-fill | `glab mr create --fill` |
-| Inline | Invoke `glab mr create` with title and description passed as separate arguments by the active command runner. |
-| Draft | Invoke `glab mr create --draft` with title and description passed as separate arguments by the active command runner. |
+| Inline | `glab mr create --title "$(cat <title-file>)" --description "$(cat <body-file>)"` |
+| Draft | `glab mr create --draft --title "$(cat <title-file>)" --description "$(cat <body-file>)"` |
 
-Default to inline with the generated body. **Never pass a multi-line body directly
-in the command string** (`--body "<body>"`) — quotes, backticks, and `$` in
-Markdown break shell quoting. Write the body to a temp file first, then pass it
-via stdin (`gh --body-file -`). For GitLab, use the active command runner's argument array rather
-than constructing a shell command; never interpolate the body through command substitution.
+Default to inline with the generated title and body. **Never put either one directly in the
+command string**: they derive from commit text, and the shell would run any backticks or
+`$(...)` in it. Write each to a temp file with the file-writing tool, then pass it as shown. Keep
+the double quotes around `"$(cat <file>)"`: the shell does not evaluate the file's text again.
 
 Use `--fill` when commits are clean and the body would be redundant. Use `--draft`
 when the human signals work in progress.

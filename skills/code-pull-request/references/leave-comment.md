@@ -20,13 +20,9 @@ Ask the human for the comment body. Accept either:
 - Their exact text, or
 - A draft you generate (e.g., a status update, summary, or question) that they edit.
 
-Prefer passing the body via stdin or a temp file to avoid shell-escaping issues with
-quotes, backticks, or `$` in the message:
-
-```bash
-gh pr comment <number> --body-file -
-glab mr note <iid> --message-file -   # if supported; otherwise --message
-```
+Write the body to a temp file with the file-writing tool. Never put it in a shell command, `echo`
+or heredoc: the shell would run any backticks or `$(...)` in it, including text quoted from
+someone else's comment.
 
 ---
 
@@ -37,17 +33,14 @@ before running the write command.**
 
 ### GitHub
 ```bash
-gh pr comment <number> --body "<body>"
-```
-Or via stdin to avoid escaping:
-```bash
-echo "$body" | gh pr comment <number> --body-file -
+gh pr comment <number> --body-file <body-file>
 ```
 
 ### GitLab
 ```bash
-glab mr note <iid> --message "<body>"
+glab mr note create <iid> --message "$(cat <body-file>)"
 ```
+Keep the double quotes: the shell does not evaluate the file's text again.
 
 After posting, show the human the comment URL or the updated PR/MR URL. Done. Do not
 merge or make further changes unless the human asks for another workflow.
