@@ -1,0 +1,26 @@
+name: Skill scan
+
+on:
+  pull_request:
+    paths: ["skills/**", ".github/workflows/skill-scan.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  snyk-agent-scan:
+    # Fork and Dependabot PRs get no secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    # Advisory: the free tier has a daily limit.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v10.4.2
+      # Reading PR comments and diffs is these skills' job, so that risk is ignored.
+      # --ci requires --dangerously-run-mcp-servers; ./skills holds no MCP config.
+      - run: >-
+          uvx snyk-agent-scan@0.7.5 --ci --dangerously-run-mcp-servers
+          --ignore-risks third_party_content_exposure ./skills
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
