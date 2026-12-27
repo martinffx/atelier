@@ -44,6 +44,10 @@ when both approved artifacts existed at the start of the invocation.
 
 ## Step 1: Load and Review the Plan
 
+For tasks that change interactions, consult `oracle-ux-design`. For visual changes,
+consult `oracle-ui-design`. Apply only guidance consistent with approved decisions.
+Include the relevant constraints and checks in each affected implementer's brief.
+
 Read plan.json critically before writing code. Look for:
 
 - Unclear or ambiguous tasks

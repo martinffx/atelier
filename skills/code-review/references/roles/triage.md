@@ -41,6 +41,8 @@ prompt: |
        migrations or persistence schemas, concurrency, or public API contracts
   6. Name skills to look for, by detected language and framework. These are best-effort:
      - Language, framework, and testing skills that are installed
+     - Recommend `oracle-ux-design` for interaction changes and `oracle-ui-design` for
+       presentation changes in `skills_to_load` only when trusted project context supports them.
   7. Name the tests, linters, and type checkers the repository already defines (from manifests
      and config at the base revision) in `check_hints`. Do not invent commands.
 
