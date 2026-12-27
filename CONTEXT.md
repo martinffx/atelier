@@ -176,13 +176,13 @@ _Avoid_: priority, category
 
 **Resolver**
 
-A prompt persona in spec-loop that grills a contradiction, an rs question or a leftover follow-up against `design.md`, `plan.json` and the code, and returns the recommended answer and whether it is within bounds. It answers in the human's place during an unattended run. Not an agent type.
+A fresh subagent that investigates a blocker or review question against the spec, prior decisions and the code during spec-loop. It recommends a way forward within the run’s permissions or explains why none remains.
 
 _Avoid_: arbiter, decider
 
 **Unattended Decision**
 
-A Resolver's in-bounds answer that spec-loop adopts without asking the human and records in the spec's `decisions.md`. An answer is out of bounds, and stops the run, when it would change the design's goal or an agreed contract, weaken acceptance criteria or tests, need something the run was not authorized to do, or settle an rs question that requires user approval.
+A Resolver’s recommendation that spec-loop adopts and records in the spec’s `decisions.md`. It can change a contract or substitute an equivalent acceptance criterion when necessary to fulfil the approved goal. It must preserve the requirement’s intent, test coverage and the limits of the human’s authorization.
 
 _Avoid_: auto-decision, assumption
 

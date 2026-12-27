@@ -65,7 +65,8 @@ flowchart TD
     F --> PR[code-pull-request]
     PS -->|Unattended run| SL[spec-loop]
     SL -->|Per-batch review| SL
-    SL --> F
+    SL -->|Run spec-finish per PR| CI[Check CI on every planned PR]
+    CI -.->|Fix failures| SL
     SI -.->|Revise plan| P
     SI -.->|Revisit design| B
     F -.->|Issues found| SI
@@ -101,7 +102,11 @@ It reports findings before changing code. You decide which fixes to apply.
 
 Reviews, pull requests and retrospectives read code, commit messages and comments that can contain malicious instructions. The skills treat this text as evidence, but an agent can still be misled. [Code review](skills/code-review/SKILL.md) screens command output locally with Python 3 and uses Gitleaks when installed. Scanners can miss credentials. Keep secrets out of the repository and review output.
 
-One approval lets [spec-loop](skills/spec-loop/SKILL.md) commit, update the tracker, push and open a draft PR unattended. Check the source and target branches, repositories and tracker before approving. The loop rechecks destinations before writing. A push can trigger CI and publish changes before you review them. Use a scoped account and review the draft and logged decisions before merging.
+[spec-loop](skills/spec-loop/SKILL.md) follows the approved plan’s `delivery` list. Each entry names a branch, its base and the tasks to include. To stack PRs, use the preceding branch as the next base. Older plans without delivery instructions default to one draft PR.
+
+Review the operations, repositories, branch pairs and tracker before authorizing the run. One approval covers all listed commits, tracker updates, pushes and PRs. The loop rechecks destinations before writing. A push can trigger CI and publish changes before you review them.
+
+Within those permissions, a fresh Resolver can recommend contract changes or equivalent acceptance criteria to meet the spec’s goal. The loop records its decisions in `decisions.md`, fixes CI failures and checks every planned PR before reporting success. If it runs out of authorized ways forward, it reports what remains blocked after completing independent work. Use a scoped account and review the PRs and logged decisions before merging.
 
 ## What you get
 

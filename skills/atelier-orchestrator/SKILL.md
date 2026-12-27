@@ -74,7 +74,7 @@ Route through **spec-brainstorm**. This mode produces:
 
 ```
 design.md    ← spec-brainstorm (requirements + research + architecture)
-plan.json    ← spec-plan (tasks, dependencies)
+plan.json    ← spec-plan (tasks, dependencies, delivery)
 ```
 
 Each skill produces only its declared output and stops. The human starts the next phase with a
@@ -90,7 +90,7 @@ spec-brainstorm   → Spec-backed discovery + design → only design.md → stop
 spec-plan         → Inline conversation or only plan.json → stop
 spec-implement    → Execute approved Spec-backed Plans; track tasks
 spec-finish       → Post-implementation validation for Spec-backed Plans
-spec-loop         → Run an approved Spec-backed Plan unattended to a draft PR
+spec-loop         → Deliver every planned PR unattended and verify CI
 code-subagents    → Parallel dispatch for Spec-backed Plan tasks
 ```
 
@@ -107,6 +107,7 @@ new implementation request → implement directly
 spec-brainstorm → design.md → STOP
 new spec-plan request → plan.json → STOP
 new spec-implement request → implementation → spec-finish
+new spec-loop request → unattended implementation → spec-finish per PR → verify CI
 ```
 
 ### Truly mechanical change
@@ -155,7 +156,7 @@ as it grows, and compaction loses detail. Keep it lean:
 | approved Inline Plan | Stop; wait for a separate implementation request |
 | approved Spec-backed Plan | Stop; wait for a separate spec-implement or spec-loop request |
 | spec-implement | spec-finish |
-| spec-loop | spec-finish (run inside spec-loop under its unattended policy) |
+| spec-loop | Run spec-finish inside the loop for each PR and verify CI on all planned PRs |
 
 Do not begin implementation without an approved written plan. Spec-backed work must not
 jump from research to implementation.
@@ -164,6 +165,10 @@ jump from research to implementation.
 the next workflow skill, even when the original request asks for multiple phases at once.
 
 ## Iteration Patterns
+
+After **spec-loop** startup approval, its unattended policy governs every invoked skill.
+Route blockers and repeated failures to a fresh Resolver. The prompts to re-plan, escalate
+or ask for approval below apply only to interactive runs.
 
 The workflow is not purely linear. Expect backflows:
 
@@ -190,7 +195,7 @@ The workflow is not purely linear. Expect backflows:
 - Tests failing → back to implement
 
 ### When to escalate
-If you loop 2+ times on the same issue, stop and ask the human:
+In interactive runs, if you loop 2+ times on the same issue, stop and ask the human:
 
 > "We've looped on [issue] twice. Should we reconsider the approach?"
 
