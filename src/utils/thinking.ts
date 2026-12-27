@@ -102,8 +102,14 @@ export function recommendedThinking(model: string, slot: Slot): Thinking[] {
   return RECOMMENDED.find(([pattern]) => pattern.test(id))?.[1][index] ?? [];
 }
 
-// Recommendations a harness can express: Miso clamps xhigh/max to high and off/on to default.
+// Codex tunes its default assignments independently. Miso clamps xhigh/max to high and off/on to default.
 export function recommendedThinkingFor(harness: Harness, model: string, slot: Slot): Thinking[] {
+  if (harness === 'codex') {
+    if (model === 'gpt-6.2-sol' && slot === 'plan') return ['xhigh'];
+    if (model === 'gpt-6-luna' && slot === 'sentinel') return ['medium'];
+    if (model === 'gpt-6.3-astra' && slot === 'oracle') return ['high'];
+    if (model === 'gpt-6.3-astra' && slot === 'architect') return ['medium'];
+  }
   const levels = recommendedThinking(model, slot);
   if (harness !== 'miso') return levels;
   const clamp = (level: Thinking): Thinking => level === 'xhigh' || level === 'max' ? 'high' : level === 'off' || level === 'on' ? 'default' : level;

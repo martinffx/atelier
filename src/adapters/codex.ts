@@ -24,9 +24,9 @@ const OPENAI_MODELS = [
 
 const DEFAULT_MODELS = {
   default_model: 'gpt-6.2-sol',
-  sentinel: 'gpt-6.1-terra',
+  sentinel: 'gpt-6-luna',
   oracle: 'gpt-6.3-astra',
-  architect: 'gpt-6.2-sol',
+  architect: 'gpt-6.3-astra',
   keymaker: 'gpt-6.2-sol',
 } as const;
 
@@ -64,13 +64,13 @@ function defaultSection(): CodexConfig {
   return {
     provider: 'openai',
     default_model: DEFAULT_MODELS.default_model,
-    build_thinking: defaultThinking(DEFAULT_MODELS.default_model, 'session'),
-    plan_thinking: defaultThinking(DEFAULT_MODELS.default_model, 'plan'),
+    build_thinking: defaultThinking(DEFAULT_MODELS.default_model, 'session', 'codex'),
+    plan_thinking: defaultThinking(DEFAULT_MODELS.default_model, 'plan', 'codex'),
     agents: AGENT_NAMES.map(name => ({
       template: name,
       name,
       model: DEFAULT_MODELS[name],
-      thinking: defaultThinking(DEFAULT_MODELS[name], name),
+      thinking: defaultThinking(DEFAULT_MODELS[name], name, 'codex'),
     })),
   };
 }

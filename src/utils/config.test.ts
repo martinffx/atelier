@@ -357,13 +357,13 @@ describe('config', () => {
     expect(config.codex?.agents).toHaveLength(4);
 
     const sentinel = config.codex?.agents.find(a => a.name === 'sentinel');
-    expect(sentinel?.model).toBe('gpt-6.1-terra');
+    expect(sentinel?.model).toBe('gpt-6-luna');
 
     const oracle = config.codex?.agents.find(a => a.name === 'oracle');
     expect(oracle?.model).toBe('gpt-6.3-astra');
 
     const architect = config.codex?.agents.find(a => a.name === 'architect');
-    expect(architect?.model).toBe('gpt-6.2-sol');
+    expect(architect?.model).toBe('gpt-6.3-astra');
   });
 
   test('getDefaultConfig returns valid config with default models for antigravity', async () => {

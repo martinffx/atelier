@@ -17,7 +17,7 @@ import type { Harness, HarnessAdapter, SimpleConfig, CodexConfig, OpenCodeConfig
 // then the plan thinking (Claude has no plan setting).
 const cases: Array<[HarnessAdapter, Provider, string[], string[], string | undefined]> = [
   [claudeAdapter, 'anthropic', ['haiku', 'opus', 'sonnet', 'sonnet', 'claude-opus-5-6'], ['low', 'xhigh', 'high', 'default', 'medium'], undefined],
-  [codexAdapter, 'openai', ['gpt-6.1-terra', 'gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.2-sol', 'gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
+  [codexAdapter, 'openai', ['gpt-6-luna', 'gpt-6.3-astra', 'gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.2-sol'], ['medium', 'high', 'medium', 'medium', 'medium'], 'xhigh'],
   [opencodeAdapter, 'openai', ['openai/gpt-6.1-terra', 'openai/gpt-6.3-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6.2-sol', 'openai/gpt-6.2-sol'], ['low', 'xhigh', 'high', 'medium', 'medium'], 'high'],
   [opencodeAdapter, 'amazon-bedrock', ['amazon-bedrock/us.anthropic.claude-haiku-5-5', 'amazon-bedrock/us.anthropic.claude-opus-5-5', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-sonnet-5-5', 'amazon-bedrock/us.anthropic.claude-opus-5-5'], ['low', 'xhigh', 'high', 'default', 'medium'], 'high'],
   [opencodeAdapter, 'opencode-zen', ['opencode/deepseek-v4.1-flash', 'opencode/gemini-4-neon', 'opencode/gemini-4-hydrogen', 'opencode/deepseek-v4.1-flash', 'opencode/gemini-4-neon'], ['low', 'high', 'high', 'high', 'medium'], 'high'],
