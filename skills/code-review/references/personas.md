@@ -52,7 +52,7 @@ applies to its slice and the skills it loads (`{loads}`). A slice with no matchi
 **Focus:**
 - Authentication and authorization flaws
 - Injection vulnerabilities (SQL, command, XSS)
-- Secrets in code (API keys, passwords, tokens); cite by `file:line`, value redacted
+- Credential handling, including where code logs or returns sensitive values
 - Surface area exposure
 - Input validation gaps
 
