@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Control script for an unattended autoresearch loop (stdlib only).
 
-An agent edits code, then calls `experiment` once per attempt. This script owns
+An agent edits code, then calls `experiment` once. This script owns
 measure -> decide -> commit/revert -> log. State lives in <repo>/.autoresearch/,
 which is git-excluded so reverts never touch it and commits never include it.
 
@@ -33,9 +33,9 @@ class Fail(Exception):
     """A user-facing error: reported on stderr, exit 2, nothing logged."""
 
 
-def git(repo, *args, check=True):
+def git(repo, *args):
     p = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True)
-    if check and p.returncode != 0:
+    if p.returncode != 0:
         raise Fail(f"git {' '.join(args)} failed: {p.stderr.strip()}")
     return p.stdout
 
@@ -44,7 +44,17 @@ def repo_root():
     p = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
     if p.returncode != 0:
         raise Fail("not inside a git repository")
-    return p.stdout.strip()
+    repo = p.stdout.strip()
+    if git(repo, "ls-files", "--", STATE) or git(repo, "ls-tree", "HEAD", "--", STATE):
+        raise Fail(f"tracked {STATE} state is unsafe")
+    verify_branch(repo)
+    return repo
+
+
+def verify_branch(repo):
+    branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
+    if not branch.startswith("autoresearch/"):
+        raise Fail(f"branch must start with autoresearch/ (on {branch})")
 
 
 def head(repo):
@@ -103,9 +113,13 @@ def porcelain(repo):
     return entries
 
 
-def revert(repo):
-    git(repo, "reset", "--hard", "HEAD")
-    git(repo, "clean", "-fd")
+def revert(repo, entries):
+    tracked = [p for xy, paths in entries if xy != "??" for p in paths]
+    untracked = [p for xy, paths in entries if xy == "??" for p in paths]
+    if tracked:
+        git(repo, "--literal-pathspecs", "restore", "--source=HEAD", "--staged", "--worktree", "--", *tracked)
+    if untracked:
+        git(repo, "--literal-pathspecs", "clean", "-f", "--", *untracked)
 
 
 def in_scope(path, scope):
@@ -192,11 +206,11 @@ def no_keep_streak(rows):
     return streak
 
 
-def stop_reason(cfg, rows):
+def stop_reason(cfg, rows, elapsed_minutes):
     runs = [r for r in rows if r["status"] != "baseline"]
     if len(runs) >= cfg["budget"]:
         return "budget"
-    if cfg["max_minutes"] is not None and (time.time() - cfg["started_at"]) / 60 >= cfg["max_minutes"]:
+    if cfg["max_minutes"] is not None and elapsed_minutes >= cfg["max_minutes"]:
         return "time"
     t = cfg["target"]
     if t is not None and (cfg["best"] <= t if cfg["direction"] == "lower" else cfg["best"] >= t):
@@ -222,10 +236,7 @@ def cmd_init(args):
     if os.path.exists(state_path(repo, "config.json")):
         raise Fail("config.json already exists")
     ensure_excluded(repo)
-    branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
-    if not branch.startswith("autoresearch/"):
-        raise Fail(f"branch must start with autoresearch/ (on {branch})")
-    if git(repo, "status", "--porcelain").strip():
+    if porcelain(repo):
         raise Fail("working tree is not clean")
     if not os.path.exists(state_path(repo, "measure.sh")):
         raise Fail(f"{STATE}/measure.sh is required")
@@ -246,24 +257,29 @@ def cmd_init(args):
     spread = pct(max(values) - min(values), baseline)
     min_delta = args.min_delta if args.min_delta is not None else max(1.0, 2 * spread)
     timeout_s = max(10.0, 3 * max(durations))
-    save_config(repo, {
+    cfg = {
         "metric": args.metric, "direction": args.direction, "scope": args.scope,
         "min_delta": min_delta, "budget": args.budget, "max_minutes": args.max_minutes,
         "target": args.target, "timeout_s": timeout_s, "hashes": hashes,
         "baseline": baseline, "best": baseline, "best_commit": head(repo),
-        "started_at": time.time(), "stopped": None})
+        "started_at": time.time()}
+    cfg["stopped"] = stop_reason(cfg, rows, 0)
+    save_config(repo, cfg)
     append_log(repo, rows)
-    return {"baseline": baseline, "spread_pct": spread, "min_delta": min_delta, "timeout_s": timeout_s}
+    return {"baseline": baseline, "spread_pct": spread, "min_delta": min_delta,
+            "timeout_s": timeout_s, "stopped": cfg["stopped"]}
 
 
-def decide(cfg, repo, value, entries):
-    """Return (status, delta) for a measured value: keep or discard."""
-    delta = delta_pct(cfg["direction"], cfg["best"], value)
-    if delta > cfg["min_delta"]:
-        return "keep", delta
-    if delta >= -cfg["min_delta"] and net_deleted(repo, entries) > 0:
-        return "keep", delta
-    return "discard", delta
+def decide(delta, min_delta, deleted):
+    if delta > min_delta or (delta >= -min_delta and deleted > 0):
+        return "keep"
+    return "discard"
+
+
+def verify_head(repo, rows):
+    expected = next((r["commit"] for r in reversed(rows) if r["status"] in ("keep", "baseline")), None)
+    if head(repo) != expected:
+        raise Fail("HEAD differs from the last keep or baseline")
 
 
 def cmd_experiment(args):
@@ -275,39 +291,49 @@ def cmd_experiment(args):
     if not entries:
         raise Fail("no changes to evaluate")
     rows = read_log(repo)
+    verify_head(repo, rows)
     start = time.time()
     row = {"run": sum(r["status"] != "baseline" for r in rows) + 1, "ts": start, "commit": None,
            "status": None, "metric": None, "metrics": {}, "delta_pct": None,
            "hypothesis": args.hypothesis, "seconds": 0}
     current = {"measure": sha256(state_path(repo, "measure.sh")),
                "checks": sha256(state_path(repo, "checks.sh"))}
-    if current != cfg["hashes"]:
-        revert(repo)
-        cfg["stopped"] = "scripts_changed"
-        row["status"] = "stopped"
-    elif not all(in_scope(p, cfg["scope"]) for _, paths in entries for p in paths):
-        revert(repo)
-        row["status"] = "out_of_scope"
+    paths = {p for _, files in entries for p in files}
+    if not all(in_scope(p, cfg["scope"]) for p in paths):
+        row["status"] = cfg["stopped"] = "out_of_scope"
     else:
-        status, value, metrics, secs = measure(repo, cfg["metric"], cfg["timeout_s"],
-                                               cfg["hashes"]["checks"] is not None)
-        row.update(metrics=metrics, seconds=round(secs, 3), metric=value)
-        if status == "ok":
-            status, row["delta_pct"] = decide(cfg, repo, value, entries)
+        cfg["stopped"] = stop_reason(cfg, rows, (start - cfg["started_at"]) / 60)
+        if current != cfg["hashes"]:
+            cfg["stopped"] = "scripts_changed"
+        if cfg["stopped"]:
+            status = "stopped"
+        else:
+            status, value, metrics, secs = measure(repo, cfg["metric"], cfg["timeout_s"],
+                                                   cfg["hashes"]["checks"] is not None)
+            row.update(metrics=metrics, seconds=round(secs, 3), metric=value)
+            verify_branch(repo)
+            verify_head(repo, rows)
+            entries = porcelain(repo)
+            if {p for _, files in entries for p in files} != paths:
+                status = cfg["stopped"] = "out_of_scope"
+            elif status == "ok":
+                delta = row["delta_pct"] = delta_pct(cfg["direction"], cfg["best"], value)
+                deleted = net_deleted(repo, entries) if abs(delta) <= cfg["min_delta"] else 0
+                status = decide(delta, cfg["min_delta"], deleted)
         if status == "keep":
             msg = f"autoresearch: {args.hypothesis} ({cfg['metric']}={value}, {row['delta_pct']:+.2f}%)"
-            git(repo, "add", "-A")
+            git(repo, "--literal-pathspecs", "add", "-A", "--", *sorted(paths))
             git(repo, "commit", "-m", msg)
             row["commit"] = cfg["best_commit"] = head(repo)
             cfg["best"] = better(cfg["direction"], cfg["best"], value)
-        else:
-            revert(repo)
+        elif status != "out_of_scope":
+            revert(repo, entries)
         row["status"] = status
     rows.append(row)
     append_log(repo, [row])
     plateau = False
     if not cfg["stopped"]:
-        cfg["stopped"] = stop_reason(cfg, rows)
+        cfg["stopped"] = stop_reason(cfg, rows, (time.time() - cfg["started_at"]) / 60)
         plateau = no_keep_streak(rows) == PLATEAU_FLAG
     save_config(repo, cfg)
     return {"run": row["run"], "status": row["status"], "metric": row["metric"],
@@ -319,6 +345,14 @@ def cmd_status(args):
     repo = repo_root()
     cfg = load_config(repo)
     rows = read_log(repo)
+    verify_head(repo, rows)
+    elapsed = (time.time() - cfg["started_at"]) / 60
+    if not cfg["stopped"]:
+        cfg["stopped"] = stop_reason(cfg, rows, elapsed)
+        if cfg["stopped"]:
+            save_config(repo, cfg)
+        elif porcelain(repo):
+            raise Fail("working tree is not clean")
     counts = {}
     for r in rows:
         counts[r["status"]] = counts.get(r["status"], 0) + 1
@@ -326,7 +360,7 @@ def cmd_status(args):
             "best": cfg["best"], "best_commit": cfg["best_commit"],
             "runs": sum(r["status"] != "baseline" for r in rows), "counts": counts,
             "no_keep_streak": no_keep_streak(rows), "stopped": cfg["stopped"],
-            "elapsed_minutes": round((time.time() - cfg["started_at"]) / 60, 2)}
+            "elapsed_minutes": round(elapsed, 2)}
 
 
 def build_parser():

@@ -11,7 +11,7 @@ user-invocable: true
 
 # Code Autoresearch
 
-Improve one number by trial. Each **Experiment** is a small code change, measured by a bundled
+Improve one number through experiments. Each **Experiment** is a small code change, measured by a bundled
 script that keeps it or reverts it. The agent proposes ideas; it never judges results, runs git
 for keep or revert, or writes the log.
 
@@ -26,8 +26,13 @@ repo. Each command prints one JSON line.
 
 ## 1. Resume check
 
-If `.autoresearch/config.json` exists, run `status` (best, baseline, counts, `no_keep_streak`,
-`stopped`). Not stopped: go to the Loop. Stopped: go to the Report. Otherwise set up.
+If `.autoresearch/config.json` is absent, go to Setup. Otherwise run `status`. Stop on an error.
+The script rejects tracked state and requires an `autoresearch/*` branch at the last kept commit
+or baseline. If `stopped` is set, go to the Report.
+
+Reuse approval only if this conversation establishes approval for the same run, branch, settings
+and exact scripts. Otherwise repeat Setup step 4 with the current settings and scripts before
+resuming. Verify the approved branch and go to the Loop.
 
 ## 2. Setup
 
@@ -37,8 +42,8 @@ If `.autoresearch/config.json` exists, run `status` (best, baseline, counts, `no
    start elsewhere or on a dirty tree.
 3. Draft `.autoresearch/playbook.md`, `measure.sh`, `checks.sh` and `ideas.md` from the templates.
 4. Show **one** confirmation: a summary table (goal, metric, direction, scope prefixes, off
-   limits, budget, target) plus `measure.sh` and `checks.sh` in full. They execute every
-   iteration, so the human must read them. The answer is the authorization to run unattended.
+   limits, branch, budget, time limit, target) plus `measure.sh` and `checks.sh` in full. They execute
+   every experiment, so the human must read them. The answer authorizes this unattended run.
 5. Init, then report the baseline, `spread_pct`, `min_delta` and `timeout_s`:
 
 ```bash
@@ -52,6 +57,10 @@ From here the run is unattended: never ask "continue?". Setup problems (init ref
 failing baseline) go back to the human once, before the loop starts.
 
 ## 3. Loop
+
+Before each dispatch, verify the approved branch and run `status`. If `stopped` is set, go to
+the Report. Require a clean tree including untracked files. On refusal, preserve all edits
+and report the error. A baseline that meets the target ends the run immediately.
 
 For each Experiment, dispatch a fresh implementation subagent (agent per Delegation in
 `atelier-orchestrator`). Give it `playbook.md`, `ideas.md`, the last ~20 rows of `log.jsonl` and
@@ -74,8 +83,12 @@ writer avoids conflicts. Do not read `run.log` unless a crash needs diagnosing, 
 its tail.
 
 **Stops** appear as `stopped` (also in `config.json`): `budget`, `time`, `target`,
-`crash_streak` (3 crashes), `scripts_changed` (hash of `measure.sh` or `checks.sh` changed) and
+`crash_streak` (3 crashes), `scripts_changed` (hash of `measure.sh` or `checks.sh` changed),
+`out_of_scope` (an off-limits path or a change to the set of paths during measurement or checks), and
 `plateau` (20 consecutive non-keeps). Stop dispatching when it is set.
+
+On `out_of_scope`, leave all edits intact and report the unexpected paths. If time expires
+during editing, the script skips measurement and reverts only the verified in-scope edits.
 
 **Diversify:** at `plateau: true` (10 non-keeps) the next ~10 briefs must demand radically
 different directions from anything in Tried: other layers, algorithms or removals.

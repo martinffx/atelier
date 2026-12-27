@@ -4,7 +4,9 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from unittest.mock import patch
 
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "autoresearch.py")
 
@@ -15,8 +17,18 @@ exit 0
 """
 
 
+LOCAL_VARS = subprocess.check_output(["git", "rev-parse", "--local-env-vars"], text=True).splitlines()
+
+
+def run(repo, *args):
+    env = {k: v for k, v in os.environ.items() if k not in LOCAL_VARS}
+    return subprocess.run(args, cwd=repo, env=env, capture_output=True, text=True)
+
+
 def git(repo, *args):
-    return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True).stdout
+    p = run(repo, "git", *args)
+    p.check_returncode()
+    return p.stdout
 
 
 def write(repo, rel, text):
@@ -32,7 +44,7 @@ def read(repo, rel):
 
 
 def cli(repo, *args):
-    p = subprocess.run([sys.executable, SCRIPT, *args], cwd=repo, capture_output=True, text=True)
+    p = run(repo, sys.executable, SCRIPT, *args)
     return p.returncode, (json.loads(p.stdout) if p.stdout.strip() else None), p.stderr
 
 
@@ -66,17 +78,32 @@ class Base(unittest.TestCase):
             write(self.repo, rel, text)
         return cli(self.repo, "experiment", "--hypothesis", name)
 
-    def set_config(self, **kw):
-        cfg = json.loads(read(self.repo, ".autoresearch/config.json"))
-        cfg.update(kw)
-        write(self.repo, ".autoresearch/config.json", json.dumps(cfg))
-
     def ready(self, *extra, **kw):
         code, _, err = self.init(*extra, **kw)
         self.assertEqual(code, 0, err)
 
 
 class InitTests(Base):
+    def test_isolate_git(self):
+        with tempfile.TemporaryDirectory() as other:
+            git(other, "init", "-q")
+            with patch.dict(os.environ, GIT_DIR=os.path.join(other, ".git"), GIT_WORK_TREE=other,
+                            GIT_INDEX_FILE=os.path.join(other, ".git/index")):
+                self.assertEqual(git(self.repo, "rev-parse", "--show-toplevel").strip(), self.repo)
+                self.ready()
+                self.assertEqual(self.exp(5)[1]["status"], "keep")
+            self.assertEqual(git(other, "ls-files"), "")
+
+    def test_tracked_state(self):
+        git(self.repo, "add", "-f", ".autoresearch/measure.sh")
+        git(self.repo, "commit", "-qm", "tracked script")
+        self.assertIn("tracked", self.init()[2])
+
+    def test_hidden_untracked(self):
+        git(self.repo, "config", "status.showUntrackedFiles", "no")
+        write(self.repo, "notes", "mine")
+        self.assertEqual(self.init()[0], 2)
+
     def test_wrong_branch(self):
         git(self.repo, "checkout", "-q", "-b", "feature/x")
         code, out, err = self.init()
@@ -105,11 +132,10 @@ class InitTests(Base):
         self.assertGreaterEqual(out["timeout_s"], 1)
         exclude = read(self.repo, ".git/info/exclude")
         self.assertEqual(exclude.count(".autoresearch/"), 1)
-        cfg = json.loads(read(self.repo, ".autoresearch/config.json"))
+        _, cfg, _ = cli(self.repo, "status")
         self.assertEqual(cfg["best"], 10)
         self.assertEqual(cfg["best_commit"], git(self.repo, "rev-parse", "--short", "HEAD").strip())
         self.assertIsNone(cfg["stopped"])
-        self.assertEqual(cfg["budget"], 50)
         rows = log_rows(self.repo)
         self.assertEqual([r["status"] for r in rows], ["baseline"] * 3)
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
@@ -148,7 +174,7 @@ class ExperimentTests(Base):
         row = log_rows(self.repo)[-1]
         self.assertEqual(row["commit"], git(self.repo, "rev-parse", "--short", "HEAD").strip())
         self.assertEqual(row["metrics"], {"t": 5})
-        cfg = json.loads(read(self.repo, ".autoresearch/config.json"))
+        _, cfg, _ = cli(self.repo, "status")
         self.assertEqual(cfg["best_commit"], row["commit"])
 
     def test_higher_direction(self):
@@ -197,7 +223,6 @@ class ExperimentTests(Base):
 
     def test_timeout_is_crash(self):
         self.ready()
-        self.set_config(timeout_s=0.5)
         _, out, _ = self.exp(5, extra={"src/slow": ""})
         self.assertEqual(out["status"], "crash")
 
@@ -210,9 +235,67 @@ class ExperimentTests(Base):
 
     def test_out_of_scope(self):
         self.ready()
-        _, out, _ = self.exp(5, extra={"other/x.txt": "changed\n"})
+        _, out, _ = self.exp(5, extra={"other/x.txt": "changed\n", "notes": "mine"})
         self.assertEqual(out["status"], "out_of_scope")
-        self.assertEqual(read(self.repo, "other/x.txt"), "x\n")
+        self.assertEqual(out["stopped"], "out_of_scope")
+        self.assertEqual(read(self.repo, "other/x.txt"), "changed\n")
+        self.assertEqual(read(self.repo, "src/value.txt"), "5\n")
+        self.assertEqual(read(self.repo, "notes"), "mine")
+
+    def test_checks_change_paths(self):
+        write(self.repo, ".autoresearch/checks.sh", "[ ! -e src/test ] || echo note > notes\n")
+        self.ready()
+        _, out, _ = self.exp(20, extra={"src/test": ""})
+        self.assertEqual(out["stopped"], "out_of_scope")
+        self.assertEqual(read(self.repo, "notes"), "note\n")
+        self.assertEqual(read(self.repo, "src/value.txt"), "20\n")
+
+    def test_new_path_in_scope_stops_keep(self):
+        write(self.repo, ".autoresearch/checks.sh", "[ ! -e src/test ] || echo note > src/notes\n")
+        self.ready()
+        before = git(self.repo, "rev-parse", "HEAD")
+        _, out, _ = self.exp(5, extra={"src/test": ""})
+        self.assertEqual(out["stopped"], "out_of_scope")
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), before)
+        self.assertEqual(read(self.repo, "src/notes"), "note\n")
+
+    def test_checks_switch_branch_at_same_head(self):
+        write(self.repo, ".autoresearch/checks.sh", "[ ! -e src/test ] || git checkout -q main\n")
+        self.ready()
+        self.assertEqual(self.exp(5, extra={"src/test": ""})[0], 2)
+        self.assertEqual(read(self.repo, "src/value.txt"), "5\n")
+        self.assertEqual(git(self.repo, "rev-list", "--count", "HEAD").strip(), "1")
+
+    def test_literal_restore_and_clean(self):
+        self.ready()
+        extra = {"src/*": "new", "src/added": "staged"}
+        for path, content in extra.items():
+            write(self.repo, path, content)
+        git(self.repo, "add", "src/added")
+        git(self.repo, "mv", "src/big.txt", "src/renamed")
+        self.assertEqual(self.exp(20)[1]["status"], "discard")
+        self.assertEqual(git(self.repo, "status", "--porcelain"), "")
+
+    def test_branch_switch(self):
+        self.ready()
+        git(self.repo, "checkout", "-q", "main")
+        self.assertEqual(cli(self.repo, "status")[0], 2)
+        self.assertEqual(self.exp(20)[0], 2)
+        self.assertEqual(read(self.repo, "src/value.txt"), "20\n")
+
+    def test_unexpected_head(self):
+        self.ready()
+        git(self.repo, "commit", "--allow-empty", "-qm", "manual")
+        self.assertEqual(cli(self.repo, "status")[0], 2)
+        self.assertEqual(self.exp(5)[0], 2)
+
+    def test_time_expires_during_edit(self):
+        self.ready("--max-minutes", "0.01")
+        time.sleep(0.65)
+        _, out, _ = self.exp(5, extra={"src/new": "file"})
+        self.assertEqual(out["stopped"], "time")
+        self.assertIsNone(out["metric"])
+        self.assertEqual(git(self.repo, "status", "--porcelain"), "")
 
     def test_scope_is_path_prefix(self):
         self.ready()
@@ -271,6 +354,28 @@ class ExperimentTests(Base):
 
 
 class StatusTests(Base):
+    def test_dirty_resume(self):
+        self.ready()
+        write(self.repo, "notes", "mine")
+        self.assertEqual(cli(self.repo, "status")[0], 2)
+        self.assertEqual(read(self.repo, "notes"), "mine")
+
+    def test_tracked_resume(self):
+        self.ready()
+        git(self.repo, "add", "-f", ".autoresearch/config.json")
+        self.assertIn("tracked", cli(self.repo, "status")[2])
+        self.assertIn("tracked", self.exp(5)[2])
+
+    def test_baseline_meets_target(self):
+        self.ready("--target", "12")
+        self.assertEqual(cli(self.repo, "status")[1]["stopped"], "target")
+        self.assertEqual(self.exp(5)[0], 2)
+
+    def test_time_expires_before_resume(self):
+        self.ready("--max-minutes", "0.01")
+        time.sleep(0.65)
+        self.assertEqual(cli(self.repo, "status")[1]["stopped"], "time")
+
     def test_status(self):
         self.ready()
         self.exp(5)
