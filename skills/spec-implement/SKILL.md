@@ -10,7 +10,8 @@ user-invocable: true
 # Spec Implement
 
 Execute the approved Spec-backed Plan. Track progress when it uses tracked tasks. Report. Stop
-when blocked.
+when blocked in interactive runs. After **spec-loop** startup approval, its unattended policy
+overrides all prompts, approval gates and stop instructions here. Send blockers to the Resolver.
 
 **Announce at start:** "I'm using the spec-implement skill to execute this plan."
 
@@ -77,7 +78,7 @@ If the human has not specified an execution style, ask.
 - Track progress when the Spec-backed Plan has tracker entries
 - Run type checking / linting continuously
 - Only stop if blocked
-- To run unattended to a draft PR, use **spec-loop**
+- To deliver all planned PRs unattended through CI, use **spec-loop**
 
 ### Batched Mode (default)
 
@@ -212,7 +213,7 @@ Don't salvage the previous approach. Don't ask "are you sure?"
 
 ## When to Stop and Ask
 
-**STOP immediately when:**
+**In interactive runs, STOP immediately when:**
 
 - A test fails and you can't fix it within 2 attempts
 - You hit a dependency not covered in the plan
