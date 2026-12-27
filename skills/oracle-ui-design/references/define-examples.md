@@ -1,6 +1,6 @@
 # Define examples
 
-Each fenced block is a complete project DESIGN.md for a fictional, single-screen brief.
+Each fenced block is a complete `docs/UI.md` for a fictional, single-screen brief.
 
 ## Website · Cinema programme
 

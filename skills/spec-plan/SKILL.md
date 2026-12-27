@@ -37,6 +37,10 @@ request. Implementation requires a later, explicit request after this skill has 
 
 - Organize tasks around required behavior, not one task per layer.
 - Record a short list of behavior the change must preserve.
+- For interaction changes, use `oracle-ux-design` to identify observable outcomes such as
+  keyboard recovery after an error. For presentation changes, use `oracle-ui-design` to
+  specify visual checks such as focus visibility at narrow widths. Keep checks within
+  the agreed scope and the selected plan output.
 - For each task, identify existing code to reuse, modify, or delete.
 - Map every new abstraction to a present requirement and its current consumers.
 - Map every existing module a task grows to the responsibility it gains and why that cannot be

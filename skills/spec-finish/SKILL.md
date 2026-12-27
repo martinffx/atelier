@@ -49,6 +49,10 @@ necessary documentation changes through **code-commit** before final validation.
 
 Run validation checks.
 
+Use `oracle-ux-design` to check changed interactions against approved flows and
+`oracle-ui-design` to compare changed presentation with approved visual criteria.
+Report the states and viewport widths verified and any gaps in the evidence.
+
 ### Test Suite
 ```bash
 npm test

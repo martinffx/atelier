@@ -223,8 +223,14 @@ In interactive runs, if you loop 2+ times on the same issue, stop and ask the hu
 **Process skills** (spec-brainstorm, spec-plan, spec-implement, spec-loop, spec-finish): Follow exactly.
 Don't adapt away discipline.
 
-**Knowledge skills** (oracle-grill-me, oracle-domain-modelling, oracle-codebase-design): Adapt principles to
+**Knowledge skills** (oracle-grill-me, oracle-domain-modelling, oracle-codebase-design, oracle-ui-design,
+oracle-ux-design): Adapt principles to
 context. These inform decisions within the workflow.
+
+Use `oracle-ux-design` for user flows and interaction behaviour, `oracle-ui-design` for visual
+presentation. Use both only when the decisions overlap. Skip both for backend-only work.
+Reuse loaded guidance. Nested consultations respect the caller's scope and approvals and
+return advice without starting a separate interview or writing design documents.
 
 **Discipline skills** (oracle-debug): Strict methodology that must be followed
 exactly — no adaptation that bypasses root-cause investigation.

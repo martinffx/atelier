@@ -2,7 +2,7 @@
 name: oracle-ui-design
 description: >
   Use when exploring visual directions for a website or product interface, choosing
-  typography, colour or layout, defining design tokens in DESIGN.md, or critiquing
+  typography, colour or layout, defining design tokens in docs/UI.md, or critiquing
   the visual quality of a rendered page, dashboard, component or screenshot.
 user-invocable: true
 ---
@@ -26,15 +26,27 @@ Honour an explicit mode. Otherwise infer it from the request.
 Enter any mode directly. Load only that mode's examples when a worked example
 would help. Borrow the reasoning and choose a treatment specific to this brief.
 
-Keep the work to visual design. Leave user journeys, information architecture,
-implementation code and generated mockups outside this skill. Only standalone
-Define may write a file. Inside another workflow, return guidance in conversation
-and respect its output limits.
+Keep the work to visual design. Leave implementation code and generated mockups
+outside this skill. When hierarchy or component styling affects discoverability,
+feedback or task completion, consult `oracle-ux-design` for the relevant behaviour.
+Reuse guidance already loaded and avoid calling back into the requesting skill.
+
+Inside another workflow, apply only the requested principles. Respect the caller's
+output limits and return guidance without writing files or starting interviews.
+In read-only reviews use only supplied and local evidence. Skip web research and
+screen capture. Flag missing visual evidence and continue the review.
 
 ## Read the project
 
-Read the applicable `DESIGN.md` first. Inspect available brand assets, typefaces,
-theme values, components, rendered screens and real content. Identify the audience,
+Read `docs/UI.md` for visual rules and `docs/UX.md` for behaviour when available.
+If the documents conflict, explain the impact and recommend a resolution. Only
+standalone Define may write UI guidance. Leave `docs/UX.md` to `oracle-ux-design`.
+
+Use root-level `DESIGN.md` as a fallback. If both UI documents exist, prefer
+`docs/UI.md`, flag discrepancies and preserve the original.
+
+Inspect available brand assets, typefaces, theme values, components, rendered
+screens and real content. Identify the audience,
 the purpose of this surface and its most important content. Ask one question at
 a time only when the answer would materially change the recommendation.
 
@@ -102,8 +114,13 @@ Start from the chosen direction or existing interface. If neither establishes a
 direction, ask for the missing decision and suggest a concrete starting point.
 Distinguish observed values from proposed changes when documenting an existing UI.
 
-Create or update `DESIGN.md` at the project root. Preserve unrelated material and
-established decisions until the user agrees to replacements. Present disputed
+In standalone Define, create or update `docs/UI.md` by default. Create `docs/`
+if needed. If only a root-level `DESIGN.md` exists, offer to move it to
+`docs/UI.md` first. Wait for explicit approval before moving it. If declined,
+leave the original intact and return proposed changes in conversation.
+
+Preserve unrelated material. Keep established decisions until the user agrees
+to replacements. Present disputed
 changes in conversation first. Include only relevant sections:
 
 - **Identity and principles** — describe a recognisable visual decision, its
@@ -130,7 +147,7 @@ Use [Critique examples](references/critique-examples.md) for worked reviews.
 Inspect supplied screenshots or capture the existing interface at 1440px and
 390px viewport widths where possible. Use available views even if incomplete.
 Name the screens, widths and states actually inspected and flag missing coverage.
-If you cannot inspect any view, request screenshots and stop. Never claim a
+In standalone Critique, if no view is available, request screenshots and stop. Never claim a
 visual finding from source code alone.
 
 Compare the render with the intended identity and visual criteria above.

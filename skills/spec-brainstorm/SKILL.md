@@ -105,6 +105,10 @@ This is silent — don't narrate it. Let the context inform where you focus.
 
 ## Step 2: Discovery
 
+When exploring interaction changes, use `oracle-ux-design` to challenge the proposed flow.
+For visual decisions, use `oracle-ui-design` to compare treatments. Carry agreed choices
+into the relevant design sections. Keep all design guidance within this skill's output contract.
+
 Ask questions to understand what to build. Skip this step if requirements are already
 clear from context (existing specs, human provided details, etc.).
 

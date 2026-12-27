@@ -35,6 +35,7 @@
         "./skills/oracle-domain-modelling",
         "./skills/oracle-codebase-design",
         "./skills/oracle-ui-design",
+        "./skills/oracle-ux-design",
         "./skills/code-commit",
         "./skills/code-handoff",
         "./skills/code-pull-request",

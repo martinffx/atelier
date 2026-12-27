@@ -107,6 +107,12 @@ Dispatch all of these concurrently:
 - **Conventions**, once over the whole diff, with `convention_sources`
 - **Simplicity**, once over the whole diff
 
+Filter design skills in `{skills_to_load}` per Reviewer. Pass `oracle-ux-design` only to
+slices affecting interactions and `oracle-ui-design` only to those affecting presentation.
+Use trusted paths and project context to select them. Tell those Reviewers to apply only
+read-only principles using local evidence. Skip research, captures and interviews, flag
+evidence gaps and continue. Aesthetic preference alone cannot block a change.
+
 Paste the Fix Preference section of [SKILL.md](../SKILL.md) into each turn's `{fix_preference}`.
 
 - A turn that fails or times out is logged; the review continues with the others. A failed slice

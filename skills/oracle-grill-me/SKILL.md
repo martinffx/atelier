@@ -22,3 +22,6 @@ design update.
 
 Run this session using the `oracle-domain-modelling` skill. When the decision is about a module's
 interface, seams, or test level, also use the `oracle-codebase-design` skill.
+For user-facing decisions, use `oracle-ux-design` to challenge unnecessary steps and
+`oracle-ui-design` to question visual hierarchy when relevant. Fold the guidance into the
+current interview. Leave design document updates to standalone Define.
