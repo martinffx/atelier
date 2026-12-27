@@ -308,8 +308,11 @@ describe('prompt', () => {
     expect(codex.map(q => q.name).slice(0, 2)).toEqual(['build_thinking', 'plan_thinking']);
     expect(codex[0].message).toBe('Select thinking for build (gpt-6.2-sol)');
     expect(codex[1].message).toBe('Select thinking for plan (gpt-6.2-sol)');
-    expect(codex[1].default).toBe('high');
-    expect(codex[1].choices.find((c: any) => c.value === 'high').name).toBe('high (recommended)');
+    for (const [role, level] of Object.entries({ build: 'medium', plan: 'xhigh', sentinel: 'medium', oracle: 'high', architect: 'medium', keymaker: 'medium' })) {
+      const question = codex.find(q => q.name === `${role}_thinking`);
+      expect(question.default).toBe(level);
+      expect(question.choices.find((c: any) => c.value === level).name).toBe(`${level} (recommended)`);
+    }
 
     const opencode = await run(opencodeAdapter, opencodeAdapter.defaultSection('opencode-zen'), 'opencode-zen');
     expect(opencode.map(q => q.name).slice(0, 2)).toEqual(['build_thinking', 'plan_thinking']);

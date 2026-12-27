@@ -18,7 +18,7 @@ describe('codex adapter', () => {
     const section = codexAdapter.defaultSection();
     expect(section.provider).toBe('openai');
     expect(section.default_model).toBe('gpt-6.2-sol');
-    expect(section.agents.map(a => a.model)).toEqual(['gpt-6.1-terra', 'gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.2-sol']);
+    expect(section.agents.map(a => a.model)).toEqual(['gpt-6-luna', 'gpt-6.3-astra', 'gpt-6.3-astra', 'gpt-6.2-sol']);
   });
 
   it('modelsForProvider returns openai models', () => {
@@ -32,7 +32,7 @@ describe('codex adapter', () => {
     expect(existsSync(path)).toBe(true);
     const content = TOML.parse(readFileSync(path, 'utf-8')) as Record<string, unknown>;
     expect(content.model).toBe('gpt-6.2-sol');
-    expect(content.plan_mode_reasoning_effort).toBe('high');
+    expect(content.plan_mode_reasoning_effort).toBe('xhigh');
     expect(content.sandbox_mode).toBe('danger-full-access');
     expect(content.approval_policy).toBe('on-request');
     expect((content.features as Record<string, unknown>).multi_agent).toBe(true);
