@@ -184,17 +184,54 @@ describe('prompt', () => {
       expect(results.filter((c: any) => c.name.endsWith('(recommended)')).map((c: any) => c.value)).toEqual([go.default_model]);
     });
 
-    it('filters model choices by case-insensitive substring', async () => {
+    it('filters model choices across providers with saved and recommended ordering', async () => {
       const { prompt, batches } = scriptedPrompt({ provider: 'openrouter' });
       await opencodeAdapter.promptSection(prompt, opencodeAdapter.defaultSection('openrouter'));
       const session = batches.flat().find(q => q.name === 'default_model');
-      expect(await sourceValues(session, 'neon')).toEqual(['openrouter/google/gemini-4-neon']);
-      expect(await sourceValues(session, 'NEON')).toEqual(['openrouter/google/gemini-4-neon']);
-      expect(await sourceValues(session, 'neon (recommended)')).toEqual(['openrouter/google/gemini-4-neon']);
+      expect(await session.source('neon')).toEqual([
+        { name: 'openrouter/google/gemini-4-neon (recommended)', value: 'openrouter/google/gemini-4-neon' },
+        { name: 'opencode/gemini-4-neon', value: 'opencode/gemini-4-neon' },
+        { name: 'google/gemini-4-neon', value: 'google/gemini-4-neon' },
+      ]);
+      expect(await sourceValues(session, 'NEON')).toEqual(['openrouter/google/gemini-4-neon', 'opencode/gemini-4-neon', 'google/gemini-4-neon']);
+      expect(await sourceValues(session, 'neon (recommended)')).toEqual(['openrouter/google/gemini-4-neon', 'opencode/gemini-4-neon', 'google/gemini-4-neon']);
       const glm = await sourceValues(session, 'glm');
       expect(glm.length).toBeGreaterThan(0);
       expect(glm.every(id => id.toLowerCase().includes('glm'))).toBe(true);
+      expect(new Set(glm.map(id => id.split('/')[0])).size).toBeGreaterThan(1);
       expect(await sourceValues(session, 'no-such-model')).toEqual([]);
+    });
+
+    it('selects claude-agent and opencode-go models across slots in one config', async () => {
+      const { prompt, batches } = scriptedPrompt({
+        provider: 'claude-agent',
+        default_model: 'claude-agent/opus',
+        sentinel: 'opencode-go/deepseek-v4.1-flash',
+      });
+      const result = await opencodeAdapter.promptSection(prompt, opencodeAdapter.defaultSection('openai')) as OpenCodeConfig;
+      expect(result.provider).toBe('claude-agent');
+      expect(result.default_model).toBe('claude-agent/opus');
+      expect(result.agents.find(a => a.name === 'sentinel')!.model).toBe('opencode-go/deepseek-v4.1-flash');
+      expect(result.agents.find(a => a.name === 'architect')!.model).toBe('claude-agent/sonnet');
+      const session = batches.flat().find(q => q.name === 'default_model');
+      const choices = await sourceValues(session);
+      expect(choices).toContain('claude-agent/opus');
+      expect(choices).toContain('opencode-go/deepseek-v4.1-flash');
+    });
+
+    it('keeps a saved cross-provider model selectable alongside the full catalog', async () => {
+      const { prompt, batches } = scriptedPrompt({ provider: 'claude-agent' });
+      const base = opencodeAdapter.defaultSection('claude-agent') as OpenCodeConfig;
+      const saved = {
+        ...base,
+        agents: base.agents.map(a => a.name === 'oracle' ? { ...a, model: 'opencode-go/deepseek-v4.1-flash' } : a),
+      } as OpenCodeConfig;
+      const result = await opencodeAdapter.promptSection(prompt, saved) as OpenCodeConfig;
+      const choices = await sourceValues(batches.flat().find(q => q.name === 'oracle'));
+      expect(choices[0]).toBe('opencode-go/deepseek-v4.1-flash');
+      expect(choices).toContain('claude-agent/opus');
+      expect(choices).toContain('openrouter/google/gemini-4-neon');
+      expect(result.agents.find(a => a.name === 'oracle')!.model).toBe('opencode-go/deepseek-v4.1-flash');
     });
 
     it('puts the saved model first so Enter keeps it, while still marking the recommendation', async () => {
@@ -216,6 +253,10 @@ describe('prompt', () => {
 
   it('accepts OpenAI as an opencode provider', () => {
     expect(guardProvider('openai')).toBe('openai');
+  });
+
+  it('accepts Claude Agent as an opencode provider', () => {
+    expect(guardProvider('claude-agent')).toBe('claude-agent');
   });
 
   it('formatFileList renders exists marker', () => {
@@ -339,6 +380,22 @@ describe('prompt', () => {
       const original = { ...opencodeAdapter.defaultSection('openrouter'), warming: true } as OpenCodeConfig;
       const result = await promptForOpenCodeModels(prompt, original, opencodeAdapter.modelsForProvider('openrouter'), 'openrouter');
       expect(result.warming).toBe(true);
+    });
+
+    it('is asked when the chosen session model is OpenRouter under another seed provider', async () => {
+      const { prompt, batches } = scriptedPrompt({ provider: 'opencode-go', default_model: 'openrouter/anthropic/claude-opus-5.5' });
+      const result = await opencodeAdapter.promptSection(prompt, opencodeAdapter.defaultSection('opencode-go')) as OpenCodeConfig;
+      expect(batches.flat().find(q => q.name === 'warming')).toBeDefined();
+      expect(result.provider).toBe('opencode-go');
+      expect(result.default_model).toBe('openrouter/anthropic/claude-opus-5.5');
+    });
+
+    it('is not asked when the chosen session model is not OpenRouter under an OpenRouter seed provider', async () => {
+      const { prompt, batches } = scriptedPrompt({ provider: 'openrouter', default_model: 'opencode-go/deepseek-v4.1-flash' });
+      const result = await opencodeAdapter.promptSection(prompt, opencodeAdapter.defaultSection('openrouter')) as OpenCodeConfig;
+      expect(batches.flat().find(q => q.name === 'warming')).toBeUndefined();
+      expect(result.provider).toBe('openrouter');
+      expect(result.default_model).toBe('opencode-go/deepseek-v4.1-flash');
     });
   });
 

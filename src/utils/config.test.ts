@@ -360,10 +360,65 @@ describe('config', () => {
     expect(sentinel?.model).toBe('gpt-6.1-terra');
 
     const oracle = config.codex?.agents.find(a => a.name === 'oracle');
-    expect(oracle?.model).toBe('gpt-6.2-astra');
+    expect(oracle?.model).toBe('gpt-6.3-astra');
 
     const architect = config.codex?.agents.find(a => a.name === 'architect');
     expect(architect?.model).toBe('gpt-6.2-sol');
+  });
+
+  test('getDefaultConfig returns valid config with default models for antigravity', async () => {
+    const { getDefaultConfig } = await import('./config.js');
+
+    const config = getDefaultConfig('antigravity');
+
+    expect(config.antigravity).toBeDefined();
+    expect(config.antigravity?.provider).toBe('google');
+    expect(config.antigravity?.default_model).toBe('gemini-pro-orchestrator-neon');
+    expect(config.antigravity?.build_thinking).toBe('default');
+    expect(config.antigravity?.agents).toEqual([
+      { template: 'sentinel', name: 'sentinel', model: 'flash_lite' },
+      { template: 'oracle', name: 'oracle', model: 'pro' },
+      { template: 'architect', name: 'architect', model: 'inherit' },
+      { template: 'keymaker', name: 'keymaker', model: 'flash' },
+    ]);
+  });
+
+  test('writeConfig then readConfig round-trips antigravity config and rejects invalid tier or thinking', async () => {
+    const { getDefaultConfig, writeConfig, readConfig } = await import('./config.js');
+    const { writeFileSync } = await import('fs');
+
+    const config = getDefaultConfig('antigravity');
+    const configPath = join(tempDir, '.atelier/config.json');
+    writeConfig(config, configPath);
+
+    const okResult = readConfig(configPath);
+    expect(okResult.ok).toBe(true);
+    if (okResult.ok) {
+      expect(okResult.value).toEqual(config);
+    }
+
+    writeFileSync(configPath, JSON.stringify({
+      ...config,
+      antigravity: {
+        ...config.antigravity,
+        agents: [{ template: 'sentinel', name: 'sentinel', model: 'opus' }],
+      },
+    }));
+    const badTier = readConfig(configPath);
+    expect(badTier.ok).toBe(false);
+    if (!badTier.ok) expect(badTier.error.type).toBe('invalid');
+
+    writeFileSync(configPath, JSON.stringify({
+      ...config,
+      antigravity: {
+        ...config.antigravity,
+        default_model: 'gemini-4-carbon',
+        build_thinking: 'xhigh',
+      },
+    }));
+    const badThinking = readConfig(configPath);
+    expect(badThinking.ok).toBe(false);
+    if (!badThinking.ok) expect(badThinking.error.type).toBe('invalid');
   });
 
   test('opencode adapter defaultSection returns valid config with default models for opencode zen', () => {

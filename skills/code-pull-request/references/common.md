@@ -59,7 +59,7 @@ gh pr view --json state,number,url,headRefName
 GitLab:
 
 ```bash
-glab mr view --output json
+glab mr view --output json | jq '{state, iid, web_url, source_branch}'
 ```
 
 - **Open** → use this PR/MR number/URL for comment and merge workflows.

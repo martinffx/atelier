@@ -142,6 +142,9 @@ structured `plan.json` when approved.
   "preserved_behavior": [
     "Existing sessions remain valid"
   ],
+  "delivery": [
+    { "branch": "feat/user-auth", "base": "main", "tasks": ["T1"] }
+  ],
   "phases": [
     {
       "id": "P1",
@@ -198,6 +201,7 @@ structured `plan.json` when approved.
 | spec | string | Path to the approved design.md |
 | goal | string | One-sentence goal |
 | preserved_behavior | string[] | Short list of existing behavior that must remain unchanged |
+| delivery | array | Draft PRs in creation order, each with a source branch, base branch and task IDs |
 | phases | Phase[] | Implementation phases in dependency order |
 
 #### Phase fields
@@ -228,6 +232,15 @@ structured `plan.json` when approved.
 
 Read the approved `design.md`, apply the Challenge Gate to the draft, then present the plan
 draft in conversation. Do not write the draft into `design.md` or create a separate draft file.
+
+### Delivery
+
+Show the PR boundaries, branches, bases and task IDs in the draft for approval. Follow the
+delivery in `design.md`. If it leaves the choice open, propose one draft PR for all tasks
+against the repository's default branch. For a stack, each successive PR targets the preceding
+branch. Independent PRs can share a base. Plan approval grants no permission to publish.
+
+Include `delivery` in every new plan. Older plans without it default to one draft PR for all tasks.
 
 ### Plan quality
 
@@ -317,6 +330,9 @@ into plan.json.
 After creating plan.json, verify:
 - Every task has an ID and depends_on field
 - Dependencies form a valid DAG (no cycles)
+- Delivery matches the approved draft. Each branch is unique and owns a nonempty list of tasks.
+  Every task appears exactly once. Each base is an existing target or an earlier planned branch.
+  Each dependency belongs to the same PR or an ancestor in its base chain.
 - Every task has inputs, description, and validation
 - Preserved behavior is short and explicit
 - Every task identifies code to reuse, modify, or delete

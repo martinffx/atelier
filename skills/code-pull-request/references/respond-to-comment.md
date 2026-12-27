@@ -49,18 +49,9 @@ comment. Keep the quote accurate and attributed.
 **Show the human the composed reply and the target PR/MR. Ask for confirmation
 before running the write command.**
 
-Use the same CLI commands as [leave-comment.md](leave-comment.md#step-3-confirm-and-post)
-to post the reply as a new top-level note.
-
-### GitHub
-```bash
-gh pr comment <number> --body "<composed reply>"
-```
-
-### GitLab
-```bash
-glab mr note <iid> --message "<composed reply>"
-```
+The quoted snippet is someone else's text, so never put the reply in a shell command. Write it to
+a temp file and post it as a new top-level note with the commands in
+[leave-comment.md](leave-comment.md#step-3-confirm-and-post).
 
 After posting, show the human the comment URL or the updated PR/MR URL. Done. Do not
 delete or edit the original comment — this skill create/posts only.

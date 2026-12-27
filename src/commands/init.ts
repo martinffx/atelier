@@ -7,6 +7,7 @@ import { resolveBasePath, resolveSkillsPath } from '../services/paths.js';
 import { promptForSection, formatFileList } from '../services/prompt.js';
 import { HarnessRequiredError, InvalidConfigError, InvalidHarnessError } from '../utils/errors.js';
 import { readUserInvocableSkills } from '../utils/templates.js';
+import { openCodeUsesProvider } from '../utils/opencode-models.js';
 import type { Harness, AtelierConfig, HarnessSection } from '../types.js';
 import { Harness as Harnesses } from '../constants.js';
 
@@ -94,8 +95,30 @@ export async function init(options: InitOptions): Promise<void> {
 
   console.log(`\nAtelier initialized for ${harness}.`);
   console.log('\nNext step:');
-  if (harness === 'opencode' && 'provider' in section && section.provider === 'openai') {
-    console.log('  opencode auth login --provider openai  # connect your OpenAI account');
+  if (harness === 'opencode') {
+    if (openCodeUsesProvider(section, 'openai')) {
+      console.log('  opencode auth login --provider openai  # connect your OpenAI account');
+    }
+    if (openCodeUsesProvider(section, 'claude-agent')) {
+      console.log('  claude auth login  # required before Claude Agent works');
+      console.log('  opencode auth login claude-agent  # connect your Claude account');
+    }
+  }
+  if (harness === 'miso') {
+    if (openCodeUsesProvider(section, 'openrouter')) {
+      console.log('  miso auth openrouter  # connect your OpenRouter account, unless OPENROUTER_API_KEY is set');
+    }
+    if (openCodeUsesProvider(section, 'openai')) {
+      console.log('  miso auth openai  # connect your OpenAI account, unless OPENAI_API_KEY is set');
+    }
+    if (openCodeUsesProvider(section, 'claude-agent')) {
+      console.log('  claude auth login  # required before Claude Agent works');
+    }
+    for (const profile of ['opencode', 'opencode-go']) {
+      if (openCodeUsesProvider(section, profile)) {
+        console.log(`  # ${profile} models need a [providers.${profile}] entry in miso.toml and its API key`);
+      }
+    }
   }
   console.log('  npx skills add martinffx/atelier  # install skills');
   if (harness === 'opencode' && readUserInvocableSkills(resolveSkillsPath(config.skills_path)).skills.length === 0) {

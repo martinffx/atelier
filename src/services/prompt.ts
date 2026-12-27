@@ -1,8 +1,10 @@
 import inquirer from 'inquirer';
-import type { Harness, HarnessAdapter, HarnessSection, SimpleConfig, CodexConfig, OpenCodeConfig, Provider, ProviderChoice } from '../types.js';
+import type { Harness, HarnessAdapter, HarnessSection, SimpleConfig, CodexConfig, OpenCodeConfig, MisoConfig, Provider, ProviderChoice } from '../types.js';
 import { AGENT_NAMES } from '../constants.js';
 import { InvalidConfigError } from '../utils/errors.js';
-import { avoidsProviderDefault, recommendedThinking, thinkingChoices, type Slot, type Thinking } from '../utils/thinking.js';
+import { OPENCODE_PROVIDERS } from '../utils/schemas.js';
+import { avoidsProviderDefault, recommendedThinkingFor, thinkingChoices, type Slot, type Thinking } from '../utils/thinking.js';
+import { openCodeModelProvider } from '../utils/opencode-models.js';
 
 export async function promptForSection(adapter: HarnessAdapter, section: HarnessSection): Promise<HarnessSection> {
   return adapter.promptSection(inquirer, section);
@@ -25,7 +27,7 @@ export async function promptForOpenCodeProvider(
   return answer.provider as OpenCodeConfig['provider'];
 }
 
-type AnyConfig = SimpleConfig | CodexConfig | OpenCodeConfig;
+type AnyConfig = SimpleConfig | CodexConfig | OpenCodeConfig | MisoConfig;
 
 export async function promptForSimpleModels(
   prompt: typeof inquirer,
@@ -49,7 +51,7 @@ export async function promptForOpenCodeModels(
 ): Promise<OpenCodeConfig> {
   const result: OpenCodeConfig = { ...section, provider };
   await promptModelsAndThinking(prompt, 'opencode', result, section, models, recommended);
-  if (provider === 'openrouter') {
+  if (openCodeModelProvider(result.default_model) === 'openrouter') {
     const { warming } = await prompt.prompt([{
       type: 'confirm',
       name: 'warming',
@@ -61,7 +63,19 @@ export async function promptForOpenCodeModels(
   return result;
 }
 
-function modelSource(models: readonly string[], saved?: string, recommended?: string) {
+export async function promptForMisoModels(
+  prompt: typeof inquirer,
+  section: MisoConfig,
+  models: readonly string[],
+  provider: MisoConfig['provider'],
+  recommended?: MisoConfig,
+): Promise<MisoConfig> {
+  const result: MisoConfig = { ...section, provider };
+  await promptModelsAndThinking(prompt, 'miso', result, section, models, recommended);
+  return result;
+}
+
+export function modelSource(models: readonly string[], saved?: string, recommended?: string) {
   const all = [...new Set([...models, ...(saved ? [saved] : [])])];
   return (term?: string) => {
     const needle = term?.replace(/ \(recommended\)$/i, '').toLowerCase();
@@ -82,7 +96,7 @@ async function promptModelsAndThinking(
   recommended?: AnyConfig,
   sessionOnly: readonly string[] = [],
 ): Promise<void> {
-  const hasPlan = harness !== 'claude';
+  const hasPlan = harness === 'opencode' || harness === 'codex';
   const sessionAnswer = await prompt.prompt([{
     type: 'search',
     name: 'default_model',
@@ -92,7 +106,7 @@ async function promptModelsAndThinking(
   config.default_model = sessionAnswer.default_model || previous.default_model;
   const planConfig = config as CodexConfig | OpenCodeConfig;
   await promptThinking(prompt, [{
-    name: 'build_thinking', role: 'session', label: harness === 'claude' ? 'session' : 'build',
+    name: 'build_thinking', role: 'session', label: harness === 'claude' || harness === 'miso' ? 'session' : 'build',
     model: config.default_model,
     oldModel: previous.default_model,
     saved: previous.build_thinking, session: true,
@@ -124,7 +138,7 @@ async function promptModelsAndThinking(
   config.agents = agents;
 }
 
-interface ThinkingSlot {
+export interface ThinkingSlot {
   name: string;
   role: Slot;
   label: string;
@@ -136,10 +150,10 @@ interface ThinkingSlot {
 }
 
 // One prompt call for the given slots. `role` picks the recommendation row; `label` is what the user reads.
-async function promptThinking(prompt: typeof inquirer, slots: ThinkingSlot[], harness: Harness): Promise<void> {
+export async function promptThinking(prompt: typeof inquirer, slots: ThinkingSlot[], harness: Harness): Promise<void> {
   const questions = slots.map(slot => {
     const choices = thinkingChoices(harness, slot.model, slot.session);
-    const recommended = recommendedThinking(slot.model, slot.role).filter(level => choices.includes(level));
+    const recommended = recommendedThinkingFor(harness, slot.model, slot.role).filter(level => choices.includes(level));
     const fallback = recommended[0] ?? 'default';
     const unchanged = slot.model === slot.oldModel && (slot.saved === undefined || choices.includes(slot.saved));
     const preselected = unchanged ? (slot.saved === 'default' && avoidsProviderDefault(slot.model) ? fallback : slot.saved) : fallback;
@@ -164,7 +178,7 @@ export function formatFileList(files: { path: string; exists: boolean; action?: 
 }
 
 export function guardProvider(provider: Provider | undefined): OpenCodeConfig['provider'] {
-  if (!provider || !['opencode-zen', 'opencode-go', 'amazon-bedrock', 'openai', 'openrouter', 'google'].includes(provider)) {
+  if (!provider || !(OPENCODE_PROVIDERS as readonly Provider[]).includes(provider)) {
     throw new InvalidConfigError('A valid provider must be selected for OpenCode');
   }
   return provider as OpenCodeConfig['provider'];

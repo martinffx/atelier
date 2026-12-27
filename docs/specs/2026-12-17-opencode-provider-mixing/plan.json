@@ -1,0 +1,300 @@
+{
+  "feature": "opencode-provider-mixing",
+  "spec": "docs/specs/2026-12-17-opencode-provider-mixing/design.md",
+  "goal": "Add Claude Agent as an OpenCode provider and make provider selection first-class mixable across the session and agent slots",
+  "preserved_behavior": [
+    "Existing single-provider configs produce the same opencode.json and agent files for all existing providers",
+    "Switching the seed provider resets slots to that provider's defaults",
+    "Removal clears only Atelier-written keys and preserves unrelated user keys",
+    "Legacy provider.openrouter conflict handling is unchanged",
+    "Existing thinking tiers and role recommendations are unchanged, including Sonnet keymaker defaulting to default",
+    "Other harnesses (Claude, Codex, Antigravity) are untouched"
+  ],
+  "phases": [
+    {
+      "id": "P1",
+      "name": "Model interpretation foundation",
+      "tasks": [
+        {
+          "id": "T1",
+          "name": "Add pure OpenCode model interpretation helpers",
+          "depends_on": [],
+          "inputs": [
+            "Approved design API contracts in docs/specs/2026-12-17-opencode-provider-mixing/design.md",
+            "Existing model ID conventions in src/utils/thinking.ts and src/adapters/opencode.ts"
+          ],
+          "description": "Create a pure module owning OpenCode model interpretation: provider from the first '/' segment (whole string when no slash), the config's selected models (session plus agents in order), whether any selected model uses a provider, and selector encoding that appends '#variant' only for claude-agent/* with non-default thinking while returning the base ID otherwise. No I/O and no state.",
+          "files": {
+            "reuse": [
+              "src/utils/thinking.ts",
+              "src/types.ts"
+            ],
+            "create": [
+              "src/utils/opencode-models.ts",
+              "src/utils/opencode-models.test.ts"
+            ],
+            "modify": [],
+            "delete": []
+          },
+          "new_abstractions": [
+            {
+              "name": "OpenCode model interpretation helpers",
+              "requirement": "US-1 and US-2: encode Claude Agent selectors and derive provider ownership from selected models",
+              "consumers": [
+                "src/adapters/opencode.ts",
+                "src/services/prompt.ts",
+                "src/commands/init.ts"
+              ]
+            }
+          ],
+          "grown_modules": [],
+          "validation": {
+            "tests": [
+              "provider extraction returns the first segment for nested IDs such as openrouter/anthropic/claude-opus-5.5 and the whole string when no slash is present",
+              "selected models return the session model followed by each agent model in order",
+              "provider usage detects a provider in the session model or in any agent model and rejects unused providers",
+              "selector appends #high for claude-agent/opus with high thinking and leaves the base ID for default thinking",
+              "selector leaves non-claude-agent models unchanged, including opencode/claude-opus-5-5 and openrouter/anthropic/claude-opus-5.5"
+            ],
+            "acceptance": [
+              "src/utils/opencode-models.ts has no filesystem or inquirer dependencies",
+              "bun run typecheck passes",
+              "bun test src/utils/opencode-models.test.ts passes"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Claude Agent provider",
+      "tasks": [
+        {
+          "id": "T2",
+          "name": "Offer Claude Agent models and write variant selectors",
+          "depends_on": [
+            "T1"
+          ],
+          "inputs": [
+            "Approved design US-1 and adapter output contracts",
+            "Producer catalog and defaults in src/adapters/opencode.ts",
+            "Thinking encoding in src/utils/thinking.ts",
+            "Provider registration in src/types.ts, src/utils/schemas.ts, src/services/prompt.ts"
+          ],
+          "description": "Add claude-agent to Provider/OpenCodeProvider, OPENCODE_PROVIDERS, and guardProvider, validating guardProvider against the exported schema list instead of a duplicated hardcoded list. Add catalog claude-agent/{haiku,sonnet,opus,fable,best} and defaults: session opus (medium), sentinel haiku (low), oracle opus (xhigh), architect sonnet (high), keymaker sonnet (default), plan high; keymaker uses default because the existing Sonnet recommendation applies unchanged. In openCodeThinkingOptions, handle claude-agent/* before the generic includes('claude-') effort fallback: assert thinking and return no options. Write selectors with openCodeModelSelector in agent frontmatter and agent.build/agent.plan, keeping top-level model as the base ID. Update the generic model-settings assertions to accept Claude Agent's variant selector and absent effort options while keeping existing providers' exact base IDs and effort options.",
+          "files": {
+            "reuse": [
+              "src/utils/opencode-models.ts",
+              "src/utils/thinking.ts"
+            ],
+            "create": [],
+            "modify": [
+              "src/types.ts",
+              "src/utils/schemas.ts",
+              "src/utils/thinking.ts",
+              "src/services/prompt.ts",
+              "src/adapters/opencode.ts",
+              "src/adapters/opencode.test.ts",
+              "src/adapters/model-settings.test.ts",
+              "src/services/prompt.test.ts"
+            ],
+            "delete": []
+          },
+          "new_abstractions": [],
+          "grown_modules": [
+            {
+              "module": "src/utils/thinking.ts",
+              "gains": "Claude Agent branch in openCodeThinkingOptions before the generic claude- effort fallback",
+              "why_here": "Provider-specific option encoding for OpenCode providers lives in one function and already dispatches on provider prefix."
+            },
+            {
+              "module": "src/adapters/opencode.ts",
+              "gains": "Claude Agent catalog entries, defaults, and variant selector output in agent frontmatter and agent.build/agent.plan",
+              "why_here": "The adapter owns the OpenCode catalog and the encoding written into agent files and opencode.json; decision logic stays in the pure helper module."
+            },
+            {
+              "module": "src/types.ts",
+              "gains": "claude-agent member in Provider and OpenCodeProvider unions",
+              "why_here": "These unions are the existing provider registration surface."
+            },
+            {
+              "module": "src/utils/schemas.ts",
+              "gains": "claude-agent in OPENCODE_PROVIDERS",
+              "why_here": "The schema enum is the validation source for OpenCode providers."
+            },
+            {
+              "module": "src/services/prompt.ts",
+              "gains": "guardProvider accepts claude-agent and validates against OPENCODE_PROVIDERS",
+              "why_here": "Guard validation is the prompt entry point; importing the schema list removes a duplicated hardcoded provider list."
+            }
+          ],
+          "validation": {
+            "tests": [
+              "claude-agent defaultSection returns session claude-agent/opus (medium), sentinel claude-agent/haiku (low), oracle claude-agent/opus (xhigh), architect claude-agent/sonnet (high), keymaker claude-agent/sonnet (default), and plan high",
+              "modelsForProvider('claude-agent') lists claude-agent/haiku, claude-agent/sonnet, claude-agent/opus, claude-agent/fable, and claude-agent/best",
+              "OpenCodeConfigSchema accepts the claude-agent defaults and rejects unsupported thinking levels",
+              "openCodeThinkingOptions('claude-agent/opus', 'high') returns {} and does not emit an effort option",
+              "installed agent files use claude-agent/opus#high and other variants with no effort or reasoning keys, and default thinking adds no #variant suffix",
+              "opencode.json writes the base claude-agent/opus at top level and variant selectors in agent.build and agent.plan",
+              "guardProvider accepts claude-agent; existing providers' agent files and opencode.json outputs are unchanged"
+            ],
+            "acceptance": [
+              "bun run typecheck passes",
+              "bun test src/adapters/opencode.test.ts src/adapters/model-settings.test.ts src/services/prompt.test.ts passes",
+              "Manual smoke check: OpenCode resolves claude-agent/opus#high with Claude Code 2.1.248 or later, recorded or retained as an untested release risk"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "First-class mixing",
+      "tasks": [
+        {
+          "id": "T3",
+          "name": "Span pickers across all providers and tie warming to the session model",
+          "depends_on": [
+            "T2"
+          ],
+          "inputs": [
+            "Approved design US-2 and prompt contracts",
+            "Existing prompt flow in src/services/prompt.ts and catalog in src/adapters/opencode.ts"
+          ],
+          "description": "Have promptSection pass the combined catalog of all providers in OPENCODE_PROVIDERS order to promptForOpenCodeModels; the provider prompt seeds defaults only and remains persisted. Ask the warming question iff the chosen session model's provider is openrouter, after the session model is chosen, keeping result.provider as the seed. Update the existing neon picker test, which currently expects only one OpenRouter match, to assert cross-provider matches with saved and recommended ordering.",
+          "files": {
+            "reuse": [
+              "src/utils/opencode-models.ts"
+            ],
+            "create": [],
+            "modify": [
+              "src/adapters/opencode.ts",
+              "src/services/prompt.ts",
+              "src/services/prompt.test.ts"
+            ],
+            "delete": []
+          },
+          "new_abstractions": [],
+          "grown_modules": [
+            {
+              "module": "src/adapters/opencode.ts",
+              "gains": "combined all-provider catalog passed from promptSection",
+              "why_here": "The adapter owns the provider catalogs; prompt wiring reads the combined list there."
+            },
+            {
+              "module": "src/services/prompt.ts",
+              "gains": "warming question keyed to the chosen session model's provider",
+              "why_here": "The prompt service owns question ordering and conditions."
+            }
+          ],
+          "validation": {
+            "tests": [
+              "a scripted prompt selects claude-agent/opus and opencode-go/deepseek-v4.1-flash across slots in one config",
+              "a saved cross-provider model remains selectable in its slot's picker",
+              "the picker returns matches from multiple providers, with saved and recommended ordering preserved",
+              "the warming question is asked only for OpenRouter session models, including when the seed provider differs",
+              "no warming question is asked for non-OpenRouter session models"
+            ],
+            "acceptance": [
+              "bun run typecheck passes",
+              "bun test src/services/prompt.test.ts src/adapters/opencode.test.ts passes"
+            ]
+          }
+        },
+        {
+          "id": "T4",
+          "name": "Derive provider-specific config, hints, and cleanup from selected models",
+          "depends_on": [
+            "T1",
+            "T2",
+            "T3"
+          ],
+          "inputs": [
+            "Approved design US-2, US-3, and adapter output contracts",
+            "Existing merge/strip logic, legacy warming conflict skip, and init hints"
+          ],
+          "description": "mergeHarnessConfig writes Bedrock region us-east-1 iff any selected model uses amazon-bedrock and opencode.json sets no region, leaving a user-custom region untouched; merging without Bedrock or removing with Bedrock clears only an exact Atelier-written us-east-1 value and prunes empty parents, leaving a custom region untouched. Warming is written iff the session model is openrouter/* and warming is true, cleared only when exactly true on merge/remove when the session is not OpenRouter, and the legacy provider.openrouter skip is unchanged. stripOpenCodeConfig receives the full config: compares top-level model with config.default_model, strips Atelier agent.build/agent.plan entries, and clears model-driven region/warming only when Atelier-owned. init derives hints from selected models: any openai/* prints the existing OpenAI hint; any claude-agent/* prints the claude auth login prerequisite and opencode auth login claude-agent; both can appear regardless of seed provider.",
+          "files": {
+            "reuse": [
+              "src/utils/opencode-models.ts"
+            ],
+            "create": [],
+            "modify": [
+              "src/adapters/opencode.ts",
+              "src/commands/init.ts",
+              "src/adapters/opencode.test.ts",
+              "src/commands/init.test.ts"
+            ],
+            "delete": []
+          },
+          "new_abstractions": [],
+          "grown_modules": [
+            {
+              "module": "src/adapters/opencode.ts",
+              "gains": "model-driven Bedrock region and OpenRouter warming ownership in mergeHarnessConfig and stripOpenCodeConfig",
+              "why_here": "The adapter owns OpenCode config writes and must clean up only the values it wrote."
+            },
+            {
+              "module": "src/commands/init.ts",
+              "gains": "connect hints derived from the providers used by selected models",
+              "why_here": "The CLI owns console output after initialization."
+            }
+          ],
+          "validation": {
+            "tests": [
+              "mixed config with opencode-go/deepseek-v4.1-flash session and claude-agent/opus agent installs and removes cleanly",
+              "agent-only amazon-bedrock model writes region us-east-1 while the seed provider is not Bedrock",
+              "lifecycle A (Bedrock) to merge B (no Bedrock) removes Atelier us-east-1, and remove(B) leaves no region",
+              "a user-custom Bedrock region other than us-east-1 is preserved",
+              "an OpenRouter session with a different seed provider writes warming when enabled, and switching the session away or removing clears exact true while preserving a custom warming object",
+              "legacy provider.openrouter conflict still prints the skip line and does not write warming",
+              "init prints the existing OpenAI hint for a selected openai/* model and the claude auth login plus opencode auth login claude-agent hints for a selected claude-agent/* model, both when present regardless of seed provider",
+              "unrelated user keys survive merge and remove; existing single-provider merge/strip tests pass"
+            ],
+            "acceptance": [
+              "bun run typecheck passes",
+              "bun test src/adapters/opencode.test.ts src/commands/init.test.ts passes"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "name": "Documentation",
+      "tasks": [
+        {
+          "id": "T5",
+          "name": "Document Claude Agent and provider mixing",
+          "depends_on": [
+            "T2",
+            "T3",
+            "T4"
+          ],
+          "inputs": [
+            "Final behavior from T2-T4",
+            "Documentation scope in docs/specs/2026-12-17-opencode-provider-mixing/design.md"
+          ],
+          "description": "Update README with the OpenCode x Claude Agent defaults row; the Claude Code 2.1.248 or later signed-in prerequisite and opencode auth login claude-agent connect step; variant encoding (claude-agent/opus#high, base ID at root); mixing semantics (provider seeds defaults only, pickers span all catalogs, persisted provider may not match every selected model); model-driven Bedrock region and OpenRouter warming cleanup; init hints; known limits (remote workspaces, static aliases); and a manual smoke-check result for claude-agent/opus#high against the required OpenCode and Claude Code versions or an explicit untested release risk.",
+          "files": {
+            "reuse": [],
+            "create": [],
+            "modify": [
+              "README.md"
+            ],
+            "delete": []
+          },
+          "new_abstractions": [],
+          "grown_modules": [],
+          "validation": {
+            "tests": [],
+            "acceptance": [
+              "README documents Claude Agent defaults, prerequisite, variant encoding, mixing semantics, and Atelier-written config cleanup",
+              "Manual smoke-check result is recorded or listed as an untested release risk"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import { codexThinking, defaultThinking } from '../utils/thinking.js';
 import { promptForSimpleModels } from '../services/prompt.js';
 
 const OPENAI_MODELS = [
+  'gpt-6.3-astra',
   'gpt-6.2-astra',
   'gpt-6.2-sol',
   'gpt-6.1-sol',
@@ -24,7 +25,7 @@ const OPENAI_MODELS = [
 const DEFAULT_MODELS = {
   default_model: 'gpt-6.2-sol',
   sentinel: 'gpt-6.1-terra',
-  oracle: 'gpt-6.2-astra',
+  oracle: 'gpt-6.3-astra',
   architect: 'gpt-6.2-sol',
   keymaker: 'gpt-6.2-sol',
 } as const;

@@ -97,6 +97,67 @@ describe('init', () => {
     expect(config.codex.agents).toHaveLength(4);
   });
 
+  test('creates antigravity config and files with --yes', async () => {
+    await init({ yes: true, harness: 'antigravity' });
+
+    expect(existsSync(join(tempDir, '.atelier/config.json'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/antigravity-cli/settings.json'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/sentinel.md'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/oracle.md'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/architect.md'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/keymaker.md'))).toBe(true);
+
+    const config = JSON.parse(readFileSync(join(tempDir, '.atelier/config.json'), 'utf-8'));
+    expect(config.antigravity).toBeDefined();
+    expect(config.antigravity.provider).toBe('google');
+    expect(config.antigravity.default_model).toBe('gemini-pro-orchestrator-neon');
+    expect(config.antigravity.build_thinking).toBe('default');
+    expect(config.antigravity.agents).toEqual([
+      { template: 'sentinel', name: 'sentinel', model: 'flash_lite' },
+      { template: 'oracle', name: 'oracle', model: 'pro' },
+      { template: 'architect', name: 'architect', model: 'inherit' },
+      { template: 'keymaker', name: 'keymaker', model: 'flash' },
+    ]);
+
+    const settings = JSON.parse(readFileSync(join(tempDir, '.gemini/antigravity-cli/settings.json'), 'utf-8'));
+    expect(settings.$schema).toBe('https://antigravity.google/schemas/v1/settings.json');
+    expect(settings.model).toBe('Orchestrator (Neon)');
+  });
+
+  test('prompts interactively for antigravity and creates config', async () => {
+    inquirerAnswers = {
+      default_model: 'gemini-4-hydrogen',
+      build_thinking: 'xhigh',
+      sentinel: 'flash_lite',
+      oracle: 'pro',
+      architect: 'pro',
+      keymaker: 'inherit',
+      confirm: true,
+    };
+
+    await init({ harness: 'antigravity' });
+
+    const config = JSON.parse(readFileSync(join(tempDir, '.atelier/config.json'), 'utf-8'));
+    expect(config.antigravity.default_model).toBe('gemini-4-hydrogen');
+    expect(config.antigravity.build_thinking).toBe('xhigh');
+    expect(config.antigravity.agents.find((a: any) => a.name === 'keymaker').model).toBe('inherit');
+
+    const settings = JSON.parse(readFileSync(join(tempDir, '.gemini/antigravity-cli/settings.json'), 'utf-8'));
+    expect(settings.model).toBe('Gemini 4 Hydrogen (XHigh)');
+  });
+
+  test('coexists with claude when adding antigravity as a second harness', async () => {
+    await init({ yes: true, harness: 'claude' });
+    await init({ yes: true, harness: 'antigravity' });
+
+    expect(existsSync(join(tempDir, '.claude/settings.json'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/antigravity-cli/settings.json'))).toBe(true);
+
+    const config = JSON.parse(readFileSync(join(tempDir, '.atelier/config.json'), 'utf-8'));
+    expect(config.claude).toBeDefined();
+    expect(config.antigravity).toBeDefined();
+  });
+
   test('adds a second harness without removing the first', async () => {
     await init({ yes: true, harness: 'claude' });
     expect(existsSync(join(tempDir, '.claude/settings.json'))).toBe(true);
@@ -162,15 +223,114 @@ describe('init', () => {
     expect(logs).toContain('  opencode auth login --provider openai  # connect your OpenAI account');
   });
 
+  const withCapturedLogs = async (run: () => Promise<void>): Promise<string[]> => {
+    const logs: string[] = [];
+    const originalLog = console.log;
+    console.log = (...args: unknown[]) => logs.push(args.join(' '));
+    try {
+      await run();
+    } finally {
+      console.log = originalLog;
+    }
+    return logs;
+  };
+
+  test('prints the OpenAI hint when a selected model uses OpenAI under another seed provider', async () => {
+    inquirerAnswers = {
+      provider: 'opencode-go',
+      default_model: 'opencode-go/kimi-k3.1-pro',
+      sentinel: 'opencode-go/deepseek-v4.1-flash',
+      oracle: 'openai/gpt-6.2-astra',
+      architect: 'opencode-go/glm-5.3',
+      confirm: true,
+    };
+
+    const logs = await withCapturedLogs(() => init({ harness: 'opencode' }));
+
+    expect(logs).toContain('  opencode auth login --provider openai  # connect your OpenAI account');
+  });
+
+  test('prints the Claude Agent login hints when a selected model uses Claude Agent under another seed provider', async () => {
+    inquirerAnswers = {
+      provider: 'opencode-go',
+      default_model: 'opencode-go/kimi-k3.1-pro',
+      sentinel: 'opencode-go/deepseek-v4.1-flash',
+      oracle: 'claude-agent/opus',
+      architect: 'opencode-go/glm-5.3',
+      confirm: true,
+    };
+
+    const logs = await withCapturedLogs(() => init({ harness: 'opencode' }));
+
+    expect(logs).toContain('  claude auth login  # required before Claude Agent works');
+    expect(logs).toContain('  opencode auth login claude-agent  # connect your Claude account');
+  });
+
+  test('prints both OpenAI and Claude Agent hints when both providers are selected', async () => {
+    inquirerAnswers = {
+      provider: 'opencode-go',
+      default_model: 'claude-agent/opus',
+      sentinel: 'opencode-go/deepseek-v4.1-flash',
+      oracle: 'openai/gpt-6.2-astra',
+      architect: 'opencode-go/glm-5.3',
+      confirm: true,
+    };
+
+    const logs = await withCapturedLogs(() => init({ harness: 'opencode' }));
+
+    expect(logs).toContain('  opencode auth login --provider openai  # connect your OpenAI account');
+    expect(logs).toContain('  claude auth login  # required before Claude Agent works');
+    expect(logs).toContain('  opencode auth login claude-agent  # connect your Claude account');
+  });
+
+  test('prints a Miso sign-in hint for each selected provider only', async () => {
+    inquirerAnswers = {
+      provider: 'openrouter',
+      default_model: 'openrouter/google/gemini-4-neon',
+      sentinel: 'openrouter/google/gemini-4-hydrogen',
+      oracle: 'claude-agent/opus',
+      architect: 'opencode-go/glm-5.4',
+      keymaker: 'openrouter/google/gemini-4-hydrogen',
+      confirm: true,
+    };
+
+    // Keep the run in tempDir even when the developer sets XDG_CONFIG_HOME.
+    const savedXdg = process.env.XDG_CONFIG_HOME;
+    delete process.env.XDG_CONFIG_HOME;
+    const logs = await withCapturedLogs(() => init({ harness: 'miso' }))
+      .finally(() => { if (savedXdg !== undefined) process.env.XDG_CONFIG_HOME = savedXdg; });
+
+    expect(logs.some(line => line.includes('miso auth openrouter'))).toBe(true);
+    expect(logs).toContain('  claude auth login  # required before Claude Agent works');
+    expect(logs.some(line => line.includes('[providers.opencode-go]'))).toBe(true);
+    expect(logs.some(line => line.includes('[providers.opencode]'))).toBe(false);
+    expect(logs.some(line => line.includes('miso auth openai'))).toBe(false);
+  });
+
+  test('prints no auth hints when no selected model uses OpenAI or Claude Agent', async () => {
+    inquirerAnswers = {
+      provider: 'opencode-go',
+      default_model: 'opencode-go/kimi-k3.1-pro',
+      sentinel: 'opencode-go/deepseek-v4.1-flash',
+      oracle: 'opencode-go/mimo-v2.6-pro',
+      architect: 'opencode-go/glm-5.3',
+      confirm: true,
+    };
+
+    const logs = await withCapturedLogs(() => init({ harness: 'opencode' }));
+
+    expect(logs.some(line => line.includes('auth login'))).toBe(false);
+  });
+
   test('throws when --yes is used without --harness', async () => {
     await expect(init({ yes: true })).rejects.toThrow(
-       '`--yes` requires `--harness` (claude, opencode, or codex).'
+       '`--yes` requires `--harness` (claude, opencode, codex, antigravity, or miso).'
     );
   });
 
   test('throws when invalid --harness is provided', async () => {
     await expect(init({ harness: 'foobar' })).rejects.toThrow(
-       'Invalid harness "foobar". Must be claude, opencode, or codex.'
+       'Invalid harness "foobar". Must be claude, opencode, codex, antigravity, or miso.'
     );
   });
 
@@ -258,6 +418,28 @@ describe('update', () => {
     await update({ harness: 'opencode' });
     expect(existsSync(join(opencodeDir, 'opencode.json'))).toBe(true);
   });
+
+  test('regenerates antigravity files', async () => {
+    await init({ yes: true, harness: 'antigravity' });
+    const settingsPath = join(tempDir, '.gemini/antigravity-cli/settings.json');
+    expect(existsSync(settingsPath)).toBe(true);
+
+    rmSync(settingsPath);
+    expect(existsSync(settingsPath)).toBe(false);
+
+    inquirerAnswers = {
+      default_model: 'gemini-4-carbon',
+      build_thinking: 'high',
+      sentinel: 'flash_lite',
+      oracle: 'pro',
+      architect: 'inherit',
+      keymaker: 'flash',
+      confirm: true,
+    };
+    await update({ harness: 'antigravity' });
+    expect(existsSync(settingsPath)).toBe(true);
+    expect(JSON.parse(readFileSync(settingsPath, 'utf-8')).model).toBe('Gemini 4 Carbon (High)');
+  });
 });
 
 describe('remove', () => {
@@ -306,6 +488,23 @@ describe('remove', () => {
     expect(existsSync(join(tempDir, '.codex/agents/oracle.toml'))).toBe(false);
     expect(existsSync(join(tempDir, '.codex/agents/architect.toml'))).toBe(false);
     expect(existsSync(join(tempDir, '.codex/config.toml'))).toBe(false);
+    expect(existsSync(join(tempDir, '.atelier'))).toBe(false);
+  });
+
+  test('removes antigravity files', async () => {
+    await init({ yes: true, harness: 'antigravity' });
+    expect(existsSync(join(tempDir, '.gemini/config/agents'))).toBe(true);
+    expect(existsSync(join(tempDir, '.gemini/antigravity-cli/settings.json'))).toBe(true);
+    expect(existsSync(join(tempDir, '.atelier'))).toBe(true);
+
+    await remove({ harness: 'antigravity' });
+
+    expect(existsSync(join(tempDir, '.gemini/config/agents/sentinel.md'))).toBe(false);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/oracle.md'))).toBe(false);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/architect.md'))).toBe(false);
+    expect(existsSync(join(tempDir, '.gemini/config/agents/keymaker.md'))).toBe(false);
+    expect(existsSync(join(tempDir, '.gemini/config/agents'))).toBe(false);
+    expect(existsSync(join(tempDir, '.gemini/antigravity-cli/settings.json'))).toBe(false);
     expect(existsSync(join(tempDir, '.atelier'))).toBe(false);
   });
 });

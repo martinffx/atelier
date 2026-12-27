@@ -8,6 +8,8 @@ import { FileWriteError, HarnessConfigError } from '../utils/errors.js';
 import { shortPath, getGlobalOpencodeDir, resolveSkillsPath } from '../services/paths.js';
 import { OpenCodeConfigSchema } from '../utils/schemas.js';
 import { defaultThinking, openCodeThinkingOptions, OPENCODE_THINKING_KEYS } from '../utils/thinking.js';
+import { openCodeModelProvider, openCodeModelSelector, openCodeUsesProvider } from '../utils/opencode-models.js';
+import { OPENAI_MODELS, OPENROUTER_MODELS, CLAUDE_AGENT_MODELS, OPENAI_DEFAULTS, OPENROUTER_DEFAULTS, CLAUDE_AGENT_DEFAULTS, OPENCODE_GO_DEFAULTS } from './provider-catalog.js';
 import { promptForOpenCodeProvider, promptForOpenCodeModels, guardProvider } from '../services/prompt.js';
 
 const OPENCODE_PROVIDERS: { name: string; value: OpenCodeProvider }[] = [
@@ -17,46 +19,36 @@ const OPENCODE_PROVIDERS: { name: string; value: OpenCodeProvider }[] = [
   { name: 'OpenAI', value: 'openai' },
   { name: 'OpenRouter', value: 'openrouter' },
   { name: 'Google Gemini', value: 'google' },
+  { name: 'Claude Agent', value: 'claude-agent' },
 ];
 
 const PROVIDER_MODELS: Record<OpenCodeProvider, readonly string[]> = {
   'opencode-zen': [
-    'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna',
-    'claude-opus-5-5', 'claude-fable-5-1', 'claude-sonnet-5-5', 'claude-haiku-5-5',
-    'glm-5.3', 'glm-5.3-flash', 'kimi-k3',
-    'deepseek-v4.1-flash', 'deepseek-v4-pro', 'minimax-m3',
-    'qwen3.8-max', 'qwen3.8-flash', 'mimo-v2.6-flash-free',
-    'gemini-4-argon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'grok-4.7', 'mistral-large-4',
-    'muse-spark-1.3', 'muse-wonder-1.0',
-    'inkling-2-small-free', 'nemotron-3.5-super-vl-free', 'nemotron-3.5-lightning-free', 'beam-free',
-  ].map(id => `opencode/${id}`),
-  'opencode-go': [
+    'gpt-6.3-astra', 'gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna',
+    'claude-opus-5-6', 'claude-fable-5-2', 'claude-sonnet-5-6', 'claude-haiku-5-5',
     'glm-5.3', 'glm-5.3-flash', 'kimi-k3.1-pro', 'kimi-k3',
     'deepseek-v4.1-flash', 'deepseek-v4-pro', 'minimax-m3.1-flash', 'minimax-m3',
-    'qwen3.8-max', 'qwen3.8-flash', 'mimo-v2.6-pro', 'mimo-v2.6-flash',
-    'gpt-6-luna', 'claude-haiku-5-5', 'gemini-4-argon', 'grok-4.7', 'muse-spark-1.3-contributor',
-    'hy4', 'step-5-preview', 'beam-free',
+    'qwen3.8-max', 'qwen3.8-flash', 'mimo-v2.6-flash-free',
+    'gemini-helium', 'gemini-4-argon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'grok-4.7', 'mistral-large-4',
+    'muse-spark-1.3', 'muse-wonder-1.0',
+    'hy4', 'nemotron-3.5-super-vl-free', 'nemotron-3.5-lightning-free',
+  ].map(id => `opencode/${id}`),
+  'opencode-go': [
+    'glm-5.4', 'glm-5.3', 'glm-5.3-flash', 'kimi-k3.1-pro', 'kimi-k3',
+    'deepseek-v4.1-flash', 'deepseek-v4-pro', 'minimax-m4', 'minimax-m3.1-flash', 'minimax-m3',
+    'qwen4-max', 'qwen3.8-max', 'qwen3.8-flash', 'mimo-v2.6-pro', 'mimo-v2.6-flash',
+    'gpt-6-luna', 'claude-haiku-5-5', 'gemini-4-argon', 'grok-4.7',
+    'hy4', 'step-5',
   ].map(id => `opencode-go/${id}`),
   'amazon-bedrock': [
-    'us.anthropic.claude-opus-5-5', 'us.anthropic.claude-fable-5-1',
+    'global.anthropic.claude-opus-5-6', 'global.anthropic.claude-sonnet-5-6',
+    'us.anthropic.claude-opus-5-5', 'us.anthropic.claude-fable-5-2',
     'us.anthropic.claude-sonnet-5-5', 'us.anthropic.claude-haiku-5-5',
   ].map(id => `amazon-bedrock/${id}`),
-  openai: ['gpt-6.2-astra', 'gpt-6.2-sol', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-luna'].map(id => `openai/${id}`),
-  openrouter: [
-    'anthropic/claude-opus-5.5', 'anthropic/claude-fable-5.1', 'anthropic/claude-sonnet-5.5', 'anthropic/claude-haiku-5.5',
-    'openai/gpt-6.2-astra', 'openai/gpt-6.2-sol', 'openai/gpt-6.1-sol', 'openai/gpt-6.1-terra', 'openai/gpt-6-astra', 'openai/gpt-6-sol', 'openai/gpt-6-luna',
-    'google/gemini-4-argon', 'google/gemini-4-neon', 'google/gemini-4-hydrogen', 'google/gemini-4-carbon', 'google/gemini-3.8-flash',
-    'z-ai/glm-5.4', 'z-ai/glm-5.3', 'z-ai/glm-5.3-flash',
-    'moonshotai/kimi-k3.1-pro', 'moonshotai/kimi-k3',
-    'deepseek/deepseek-v4.1-flash-1017', 'deepseek/deepseek-v4.1-flash', 'deepseek/deepseek-v4-pro',
-    'x-ai/grok-4.7', 'minimax/minimax-m3.1-flash', 'minimax/minimax-m3',
-    'qwen/qwen3.8-flash', 'qwen/qwen3.8-max-0902', 'qwen/qwen3.8-max-prime', 'xiaomi/mimo-v2.6-pro', 'mistralai/mistral-large-4-0',
-    'thinkingmachines/inkling', 'thinkingmachines/inkling-small',
-    'nvidia/nemotron-3.5-super-vl', 'nvidia/nemotron-3.5-lightning',
-    'tencent/hy4', 'stepfun/step-5-preview', 'inclusionai/ling-3.1-flash', 'reflection/beam-1.0-501b-a23b',
-    'meta/muse-spark-1.3', 'meta/muse-spark-open', 'meta/muse-wonder',
-  ].map(id => `openrouter/${id}`),
-  google: ['gemini-4-argon', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].map(id => `google/${id}`),
+  openai: OPENAI_MODELS,
+  openrouter: OPENROUTER_MODELS,
+  google: ['gemini-helium', 'gemini-4-neon', 'gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'].map(id => `google/${id}`),
+  'claude-agent': [...CLAUDE_AGENT_MODELS, 'claude-agent/best'],
 };
 
 const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_NAMES[number], string>> = {
@@ -65,11 +57,7 @@ const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_N
     keymaker: 'opencode/deepseek-v4.1-flash',
     default: 'opencode/gemini-4-neon',
   },
-  'opencode-go': {
-    sentinel: 'opencode-go/deepseek-v4.1-flash', oracle: 'opencode-go/mimo-v2.6-pro', architect: 'opencode-go/glm-5.3',
-    keymaker: 'opencode-go/deepseek-v4.1-flash',
-    default: 'opencode-go/kimi-k3.1-pro',
-  },
+  'opencode-go': OPENCODE_GO_DEFAULTS,
   'amazon-bedrock': {
     sentinel: 'amazon-bedrock/us.anthropic.claude-haiku-5-5',
     oracle: 'amazon-bedrock/us.anthropic.claude-opus-5-5',
@@ -77,21 +65,14 @@ const DEFAULT_MODELS: Record<OpenCodeProvider, Record<'default' | typeof AGENT_N
     keymaker: 'amazon-bedrock/us.anthropic.claude-sonnet-5-5',
     default: 'amazon-bedrock/us.anthropic.claude-opus-5-5',
   },
-  openai: {
-    sentinel: 'openai/gpt-6.1-terra', oracle: 'openai/gpt-6.2-astra', architect: 'openai/gpt-6.2-sol',
-    keymaker: 'openai/gpt-6.2-sol',
-    default: 'openai/gpt-6.2-sol',
-  },
-  openrouter: {
-    sentinel: 'openrouter/deepseek/deepseek-v4.1-flash-1017', oracle: 'openrouter/google/gemini-4-neon', architect: 'openrouter/google/gemini-4-hydrogen',
-    keymaker: 'openrouter/deepseek/deepseek-v4.1-flash-1017',
-    default: 'openrouter/google/gemini-4-neon',
-  },
+  openai: OPENAI_DEFAULTS,
+  openrouter: OPENROUTER_DEFAULTS,
   google: {
     sentinel: 'google/gemini-3.5-flash-lite', oracle: 'google/gemini-4-neon', architect: 'google/gemini-4-hydrogen',
     keymaker: 'google/gemini-4-hydrogen',
     default: 'google/gemini-4-neon',
   },
+  'claude-agent': CLAUDE_AGENT_DEFAULTS,
 };
 
 const COMMAND_MARKER = '<!-- Generated by Atelier -->';
@@ -136,7 +117,7 @@ async function promptSection(prompt: typeof inquirer, section: HarnessSection): 
   const provider = guardProvider(
     await promptForOpenCodeProvider(prompt, OPENCODE_PROVIDERS, openCodeSection.provider)
   );
-  const models = modelsForProvider(provider);
+  const models = OPENCODE_PROVIDERS.flatMap(({ value }) => PROVIDER_MODELS[value]);
   return promptForOpenCodeModels(prompt, provider === openCodeSection.provider ? openCodeSection : defaultSection(provider), models, provider, defaultSection(provider));
 }
 
@@ -155,7 +136,7 @@ function installAgents(section: HarnessSection, basePath: string, sharedConfig?:
   for (const agent of config.agents) {
     const template = readTemplate(agent.template);
     const options = Object.entries(openCodeThinkingOptions(agent.model, agent.thinking)).map(([key, value]) => `${key}: ${JSON.stringify(value)}\n`).join('');
-    const frontmatter = `---\nname: ${agent.name}\ndescription: ${template.description}\nmode: subagent\nmodel: ${JSON.stringify(agent.model)}\n${options}---\n`;
+    const frontmatter = `---\nname: ${agent.name}\ndescription: ${template.description}\nmode: subagent\nmodel: ${JSON.stringify(openCodeModelSelector(agent.model, agent.thinking))}\n${options}---\n`;
     const content = frontmatter + template.body;
 
     const agentPath = join(agentsDir, `${agent.name}.md`);
@@ -234,42 +215,47 @@ function mergeHarnessConfig(section: HarnessSection, basePath: string): void {
     agent: {
       build: {
         mode: 'primary',
-        model: config.default_model,
+        model: openCodeModelSelector(config.default_model, config.build_thinking),
         ...openCodeThinkingOptions(config.default_model, config.build_thinking),
       },
       ...(config.plan_thinking === undefined || userOwnsPlan ? {} : {
         plan: {
           mode: 'primary',
-          model: config.default_model,
+          model: openCodeModelSelector(config.default_model, config.plan_thinking),
           ...openCodeThinkingOptions(config.default_model, config.plan_thinking),
         },
       }),
     },
   };
 
-  if (config.provider === 'amazon-bedrock') {
-    atelierFields.provider = {
-      'amazon-bedrock': {
-        options: {
-          region: 'us-east-1',
+  if (openCodeUsesProvider(config, 'amazon-bedrock')) {
+    if (!hasBedrockRegion(existing)) {
+      atelierFields.provider = {
+        'amazon-bedrock': {
+          options: {
+            region: 'us-east-1',
+          },
         },
-      },
-    };
+      };
+    }
+  } else {
+    removeAtelierBedrockRegion(existing);
   }
 
   const legacyProvider = existing.provider;
   const hasLegacyOpenrouter = !!legacyProvider && typeof legacyProvider === 'object' && !Array.isArray(legacyProvider)
     && (legacyProvider as Record<string, unknown>).openrouter !== undefined;
+  const sessionOpenrouter = openCodeModelProvider(config.default_model) === 'openrouter';
 
-  if (config.provider === 'openrouter' && config.warming === true && hasLegacyOpenrouter) {
+  if (sessionOpenrouter && config.warming === true && hasLegacyOpenrouter) {
     // OpenCode replaces a legacy provider.openrouter block wholesale when warming is set; that block is the user's.
     removeWarming(existing);
     console.log(`Skipped providers.openrouter.settings.cache.warming in ${shortPath(opencodeJsonPath)} because provider.openrouter is present; warming was not applied.`);
-  } else if (config.provider === 'openrouter' && config.warming === true) {
+  } else if (sessionOpenrouter && config.warming === true) {
     const warming = ['providers', 'openrouter', 'settings', 'cache', 'warming'].reduce<unknown>((node, key) => (node && typeof node === 'object' ? (node as Record<string, unknown>)[key] : undefined), existing);
     // A custom object value (for example an interval) is the user's own; do not overwrite it.
     if (typeof warming !== 'object' || warming === null) atelierFields.providers = { openrouter: { settings: { cache: { warming: true } } } };
-  } else if (config.provider !== 'openrouter' || config.warming === false) {
+  } else if (!sessionOpenrouter || config.warming === false) {
     removeWarming(existing);
   }
 
@@ -440,11 +426,7 @@ function writeOrDeleteOpenCodeJson(basePath: string, config: OpenCodeConfig): vo
     return;
   }
 
-  const content = stripOpenCodeConfig(
-    readExistingOpenCodeJson(opencodeJsonPath),
-    config.provider,
-    config.default_model,
-  );
+  const content = stripOpenCodeConfig(readExistingOpenCodeJson(opencodeJsonPath), config);
 
   try {
     if (Object.keys(content).length === 0) {
@@ -485,9 +467,9 @@ function stripModeEntry(agent: Record<string, unknown>, mode: 'build' | 'plan'):
   if (!Object.keys(record).length) delete agent[mode];
 }
 
-function stripOpenCodeConfig(content: Record<string, unknown>, provider: OpenCodeProvider, sessionModel: string): Record<string, unknown> {
+function stripOpenCodeConfig(content: Record<string, unknown>, config: OpenCodeConfig): Record<string, unknown> {
   // Only clear the top-level model while it still holds the value Atelier wrote.
-  if (content.model === sessionModel) delete content.model;
+  if (content.model === config.default_model) delete content.model;
 
   if (content.agent && typeof content.agent === 'object' && !Array.isArray(content.agent)) {
     const agent = content.agent as Record<string, unknown>;
@@ -499,23 +481,41 @@ function stripOpenCodeConfig(content: Record<string, unknown>, provider: OpenCod
     }
   }
 
-  if (provider === 'amazon-bedrock' && content.provider && typeof content.provider === 'object' && !Array.isArray(content.provider)) {
-    const providerRecord = content.provider as Record<string, unknown>;
-    const bedrock = providerRecord['amazon-bedrock'] as Record<string, unknown> | undefined;
-    const options = bedrock?.options as Record<string, unknown> | undefined;
-    if (options) {
-      delete options.region;
-      if (!Object.keys(options).length) delete bedrock!.options;
-    }
-    if (bedrock && !Object.keys(bedrock).length) delete providerRecord['amazon-bedrock'];
-    if (Object.keys(providerRecord).length === 0) {
-      delete content.provider;
-    }
+  if (openCodeUsesProvider(config, 'amazon-bedrock')) {
+    removeAtelierBedrockRegion(content);
   }
 
   removeWarming(content);
 
   return content;
+}
+
+// Whether opencode.json already sets a Bedrock region; merge keeps the user's value instead of writing us-east-1.
+function hasBedrockRegion(content: Record<string, unknown>): boolean {
+  const provider = content.provider;
+  if (!isRecord(provider)) return false;
+  const bedrock = provider['amazon-bedrock'];
+  if (!isRecord(bedrock)) return false;
+  const options = bedrock.options;
+  return isRecord(options) && options.region !== undefined;
+}
+
+// Removes the region only when it is the exact value Atelier writes; a custom region is the user's.
+function removeAtelierBedrockRegion(content: Record<string, unknown>): void {
+  const provider = content.provider;
+  if (!isRecord(provider)) return;
+  const bedrock = provider['amazon-bedrock'];
+  if (!isRecord(bedrock)) return;
+  const options = bedrock.options;
+  if (!isRecord(options) || options.region !== 'us-east-1') return;
+  delete options.region;
+  if (!Object.keys(options).length) delete bedrock.options;
+  if (!Object.keys(bedrock).length) delete provider['amazon-bedrock'];
+  if (!Object.keys(provider).length) delete content.provider;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 // Removes providers.openrouter.settings.cache.warming only when it is exactly true (an object is a
