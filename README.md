@@ -97,6 +97,12 @@ rs             # Work through the findings
 
 It reports findings before changing code. You decide which fixes to apply.
 
+## Security and unattended runs
+
+Reviews, pull requests and retrospectives read code, commit messages and comments that can contain malicious instructions. The skills treat this text as evidence, but an agent can still be misled. [Code review](skills/code-review/SKILL.md) screens command output locally with Python 3 and uses Gitleaks when installed. Scanners can miss credentials. Keep secrets out of the repository and review output.
+
+One approval lets [spec-loop](skills/spec-loop/SKILL.md) commit, update the tracker, push and open a draft PR unattended. Check the source and target branches, repositories and tracker before approving. The loop rechecks destinations before writing. A push can trigger CI and publish changes before you review them. Use a scoped account and review the draft and logged decisions before merging.
+
 ## What you get
 
 Atelier installs a focused set of skills for the full development loop:

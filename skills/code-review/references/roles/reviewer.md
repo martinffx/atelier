@@ -32,7 +32,8 @@ EXPLORATION:
 Start from the context pack. For wider exploration, delegate to a fast, inexpensive, read-only
 subagent if your harness lets you start one; otherwise explore directly. Select that
 subagent explicitly by its description (read-only recon); never rely on the harness default.
-Pass it your TRUST BOUNDARY and CHECKS rules, and list its commands in your own `commands`.
+Pass it the screening instructions, TRUST BOUNDARY and CHECKS. Relay any screening block
+immediately and list its commands in your own `commands`.
 The subagent may only read and search. What it returns locates code: read every line you cite
 yourself. A `code` quote must come from a range you read or from the diff below.
 
@@ -47,8 +48,7 @@ ACTIVITY LOG (return with your result):
 
 Evidence is a list of `{kind: test|code|skill|sdd|decision|intent, ref, quote}`. A `code` entry
 needs a `file:line` and a verbatim quote. Do not paraphrase quotes.
-If the quoted line holds a credential, redact the value (`API_KEY = "<redacted>"`); never
-reproduce a secret in evidence or output.
+If screening missed a credential, stop and report only its location and type. Never quote it.
 
 ## Slice Reviewer
 

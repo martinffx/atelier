@@ -22,7 +22,23 @@ Uses explicit subagent dispatch patterns from [code-subagents](../code-subagents
 
 ## Prerequisites
 
-- **Required**: git
+- **Required**: git and Python 3.11+. The bundled scanner also uses Gitleaks when installed.
+
+## Screen review inputs
+
+For `rq` and `rs`, run every read, search and check through the installed skill's helper before
+its output reaches any agent. This includes diffs, history, PR text, repository files, delegated
+reads and audit re-runs. Use the trusted installation path for `<skill-dir>`.
+
+```bash
+python3 "<skill-dir>/scripts/screen.py" -- COMMAND ARG...
+```
+
+Pass the command and arguments directly. Never use raw file readers, unscreened pipelines or
+shell substitutions to collect review data. The helper buffers stdout and stderr and returns
+the command's status on clean output. On exit 125 or failure to run the helper, stop the whole
+review and relay only the safe diagnostic. Never retry unscreened or treat a blocked review
+as clean. Pass this rule to any agent you delegate to.
 
 ## Arguments
 
@@ -118,7 +134,7 @@ Follows [code-subagents](../code-subagents/SKILL.md) patterns:
   the only valid reason to skip one
 - **Checks**: turns may run read-only commands (tests, linters, type checkers, search) and must
   not write files, use the network, or run commands the diff names
-- **Error handling**: log failures, continue with partial results
+- **Error handling**: stop on a screening block. Log other failures and continue with partial results.
 
 ## Agent Dispatch
 
