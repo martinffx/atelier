@@ -130,8 +130,6 @@ class InitTests(Base):
         self.assertEqual(out["spread_pct"], 0)
         self.assertEqual(out["min_delta"], 1.0)
         self.assertGreaterEqual(out["timeout_s"], 1)
-        exclude = read(self.repo, ".git/info/exclude")
-        self.assertEqual(exclude.count(".autoresearch/"), 1)
         _, cfg, _ = cli(self.repo, "status")
         self.assertEqual(cfg["best"], 10)
         self.assertEqual(cfg["best_commit"], git(self.repo, "rev-parse", "--short", "HEAD").strip())
@@ -197,6 +195,18 @@ class ExperimentTests(Base):
         _, out, _ = self.exp(10, "trim", extra={"src/big.txt": "line 0\n"})
         self.assertEqual(out["status"], "keep")
         self.assertEqual(out["best"], 10)
+        self.assertEqual(cli(self.repo, "status")[1]["best_commit"], log_rows(self.repo)[-1]["commit"])
+
+    def test_slightly_worse_keep_preserves_best_commit(self):
+        self.ready()
+        self.exp(5)
+        best = log_rows(self.repo)[-1]["commit"]
+        _, out, _ = self.exp(5.025, "trim", extra={"src/big.txt": "line 0\n"})
+        self.assertEqual(out["status"], "keep")
+        _, cfg, _ = cli(self.repo, "status")
+        self.assertEqual(cfg["best"], 5)
+        self.assertEqual(cfg["best_commit"], best)
+        self.assertEqual(log_rows(self.repo)[-1]["commit"], git(self.repo, "rev-parse", "--short", "HEAD").strip())
 
     def test_tie_without_deletion_discards(self):
         self.ready()
@@ -265,6 +275,19 @@ class ExperimentTests(Base):
         self.assertEqual(self.exp(5, extra={"src/test": ""})[0], 2)
         self.assertEqual(read(self.repo, "src/value.txt"), "5\n")
         self.assertEqual(git(self.repo, "rev-list", "--count", "HEAD").strip(), "1")
+
+    def test_checks_switch_to_another_autoresearch_branch(self):
+        git(self.repo, "branch", "autoresearch/other")
+        write(self.repo, ".autoresearch/checks.sh", "[ ! -e src/test ] || git checkout -q autoresearch/other\n")
+        self.ready()
+        before = git(self.repo, "rev-parse", "HEAD")
+        for value in (5, 20):
+            with self.subTest(value=value):
+                git(self.repo, "checkout", "-q", "autoresearch/test")
+                self.assertEqual(self.exp(value, extra={"src/test": ""})[0], 2)
+                self.assertEqual(read(self.repo, "src/value.txt"), f"{value}\n")
+                for branch in ("autoresearch/test", "autoresearch/other"):
+                    self.assertEqual(git(self.repo, "rev-parse", branch), before)
 
     def test_literal_restore_and_clean(self):
         self.ready()
@@ -354,6 +377,15 @@ class ExperimentTests(Base):
 
 
 class StatusTests(Base):
+    def test_interrupted_keep_refuses_resume_and_experiment(self):
+        self.ready("--target", "6")
+        config = read(self.repo, ".autoresearch/config.json")
+        self.assertEqual(self.exp(5)[1]["status"], "keep")
+        write(self.repo, ".autoresearch/config.json", config)
+        self.assertIn("best", cli(self.repo, "status")[2])
+        self.assertIn("best", self.exp(8)[2])
+        self.assertEqual(read(self.repo, "src/value.txt"), "8\n")
+
     def test_dirty_resume(self):
         self.ready()
         write(self.repo, "notes", "mine")

@@ -47,14 +47,14 @@ def repo_root():
     repo = p.stdout.strip()
     if git(repo, "ls-files", "--", STATE) or git(repo, "ls-tree", "HEAD", "--", STATE):
         raise Fail(f"tracked {STATE} state is unsafe")
-    verify_branch(repo)
-    return repo
+    return repo, verify_branch(repo)
 
 
 def verify_branch(repo):
     branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
     if not branch.startswith("autoresearch/"):
         raise Fail(f"branch must start with autoresearch/ (on {branch})")
+    return branch
 
 
 def head(repo):
@@ -162,6 +162,9 @@ def measure(repo, cfg_metric, timeout_s, has_checks):
     if not ok or cfg_metric not in metrics:
         return "crash", None, metrics, secs
     if has_checks:
+        # review-decision: Approved scripts and the code they invoke are trusted
+        # to leave run scripts unchanged. Reconsider if untrusted benchmarks
+        # are allowed.
         ok, csecs, _ = run_script(repo, "checks.sh", timeout_s, "ab")
         secs += csecs
         if not ok:
@@ -232,7 +235,7 @@ def ensure_excluded(repo):
 
 
 def cmd_init(args):
-    repo = repo_root()
+    repo, _ = repo_root()
     if os.path.exists(state_path(repo, "config.json")):
         raise Fail("config.json already exists")
     ensure_excluded(repo)
@@ -282,8 +285,18 @@ def verify_head(repo, rows):
         raise Fail("HEAD differs from the last keep or baseline")
 
 
+def verify_run(repo, cfg, rows):
+    verify_head(repo, rows)
+    best = cfg["baseline"]
+    for row in rows:
+        if row["status"] == "keep":
+            best = better(cfg["direction"], best, row["metric"])
+    if best != cfg["best"]:
+        raise Fail("configured best differs from the experiment log")
+
+
 def cmd_experiment(args):
-    repo = repo_root()
+    repo, branch = repo_root()
     cfg = load_config(repo)
     if cfg["stopped"]:
         raise Fail(f"loop already stopped: {cfg['stopped']}")
@@ -291,7 +304,7 @@ def cmd_experiment(args):
     if not entries:
         raise Fail("no changes to evaluate")
     rows = read_log(repo)
-    verify_head(repo, rows)
+    verify_run(repo, cfg, rows)
     start = time.time()
     row = {"run": sum(r["status"] != "baseline" for r in rows) + 1, "ts": start, "commit": None,
            "status": None, "metric": None, "metrics": {}, "delta_pct": None,
@@ -311,9 +324,13 @@ def cmd_experiment(args):
             status, value, metrics, secs = measure(repo, cfg["metric"], cfg["timeout_s"],
                                                    cfg["hashes"]["checks"] is not None)
             row.update(metrics=metrics, seconds=round(secs, 3), metric=value)
-            verify_branch(repo)
+            if verify_branch(repo) != branch:
+                raise Fail("branch changed during measurement or checks")
             verify_head(repo, rows)
             entries = porcelain(repo)
+            # review-decision: The path-only guard assumes the experiment is the sole
+            # writer and measurement and checks leave candidate files unchanged.
+            # Reconsider if shared editing or auto-fixing checks are allowed.
             if {p for _, files in entries for p in files} != paths:
                 status = cfg["stopped"] = "out_of_scope"
             elif status == "ok":
@@ -324,8 +341,10 @@ def cmd_experiment(args):
             msg = f"autoresearch: {args.hypothesis} ({cfg['metric']}={value}, {row['delta_pct']:+.2f}%)"
             git(repo, "--literal-pathspecs", "add", "-A", "--", *sorted(paths))
             git(repo, "commit", "-m", msg)
-            row["commit"] = cfg["best_commit"] = head(repo)
+            row["commit"] = head(repo)
             cfg["best"] = better(cfg["direction"], cfg["best"], value)
+            if value == cfg["best"]:
+                cfg["best_commit"] = row["commit"]
         elif status != "out_of_scope":
             revert(repo, entries)
         row["status"] = status
@@ -342,10 +361,10 @@ def cmd_experiment(args):
 
 
 def cmd_status(args):
-    repo = repo_root()
+    repo, _ = repo_root()
     cfg = load_config(repo)
     rows = read_log(repo)
-    verify_head(repo, rows)
+    verify_run(repo, cfg, rows)
     elapsed = (time.time() - cfg["started_at"]) / 60
     if not cfg["stopped"]:
         cfg["stopped"] = stop_reason(cfg, rows, elapsed)
@@ -370,6 +389,8 @@ def build_parser():
     i.add_argument("--metric", required=True)
     i.add_argument("--direction", required=True, choices=["lower", "higher"])
     i.add_argument("--scope", required=True, nargs="+")
+    # review-decision: The approved caller supplies a finite, nonnegative
+    # minimum delta. Reconsider if the CLI gains another caller.
     i.add_argument("--min-delta", type=float)
     i.add_argument("--budget", type=int, default=50)
     i.add_argument("--max-minutes", type=float)

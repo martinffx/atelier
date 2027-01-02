@@ -41,6 +41,8 @@ resuming. Verify the approved branch and go to the Loop.
 2. Create branch `autoresearch/<goal>`, in its own worktree if possible. The script refuses to
    start elsewhere or on a dirty tree.
 3. Draft `.autoresearch/playbook.md`, `measure.sh`, `checks.sh` and `ideas.md` from the templates.
+   <!-- review-decision: Setup assumes a fresh worktree without existing
+   draft files. Reconsider if setup must support existing drafts. -->
 4. Show **one** confirmation: a summary table (goal, metric, direction, scope prefixes, off
    limits, branch, budget, time limit, target) plus `measure.sh` and `checks.sh` in full. They execute
    every experiment, so the human must read them. The answer authorizes this unattended run.
@@ -84,8 +86,14 @@ its tail.
 
 **Stops** appear as `stopped` (also in `config.json`): `budget`, `time`, `target`,
 `crash_streak` (3 crashes), `scripts_changed` (hash of `measure.sh` or `checks.sh` changed),
-`out_of_scope` (an off-limits path or a change to the set of paths during measurement or checks), and
+`out_of_scope` (a path outside the approved scope prefixes or a change to the set of paths during
+measurement or checks), and
 `plateau` (20 consecutive non-keeps). Stop dispatching when it is set.
+
+The script enforces scope prefixes. The editing agent enforces the playbook’s off-limits
+files within those prefixes.
+<!-- review-decision: The editing agent enforces playbook exclusions
+within allowed prefixes. Reconsider if agents change protected files. -->
 
 On `out_of_scope`, leave all edits intact and report the unexpected paths. If time expires
 during editing, the script skips measurement and reverts only the verified in-scope edits.
